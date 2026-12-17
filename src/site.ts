@@ -7,7 +7,7 @@ export const SOCIALS = [
   { name: 'Email', href: `mailto:${EMAIL}`, icon: 'mail' },
 ] as const;
 
-export const INTRO = 'I build and train robot arms, then test how well they really work.';
+export const INTRO = 'I build, train and test robots!';
 
 export const RESUME = '/faith-qin-resume.pdf';
 
