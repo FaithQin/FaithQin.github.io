@@ -1,0 +1,248 @@
+---
+import { PRIZES } from '../arm/prizes.ts';
+import { drawToy, TOYS } from '../arm/toys.ts';
+import { Grid } from '../pixel/grid.ts';
+import { toPaths } from '../pixel/svg.ts';
+
+interface Props {
+  /** Which prizes to show, as positions in PRIZES. */
+  kinds: number[];
+}
+const { kinds } = Astro.props;
+
+const toys = kinds.map((kind) => {
+  const prize = PRIZES[kind];
+  const grid = new Grid(40, 34);
+  drawToy(grid, TOYS[prize.toy], 20, 17, 0);
+  return { kind, ...prize, paths: toPaths(grid) };
+});
+---
+
+<section class="shelf" aria-labelledby="shelf-title" data-shelf>
+  <h2 id="shelf-title">What I’ve been up to <span data-count hidden></span></h2>
+  <ol role="list">
+    {
+      toys.map(({ kind, toy, name, when, paths }) => (
+        <li>
+          <button type="button" data-toy={kind} data-name={toy} data-label={name} aria-label={`${name}, ${when}`} aria-pressed="false">
+            <svg viewBox="0 0 40 34" shape-rendering="crispEdges" aria-hidden="true">
+              {paths.map(([fill, d]) => <path fill={fill} d={d} />)}
+            </svg>
+          </button>
+        </li>
+      ))
+    }
+  </ol>
+  <div class="note" aria-live="polite">
+    {
+      toys.map(({ kind, name, when, note, project, link, toy }) => (
+        <div data-note={kind} hidden>
+          <p class="what">
+            <b>{name}</b> {when}
+          </p>
+          <p>
+            {note} {project && <a href={`/work/${project}/`} data-umami-event="project-open" data-umami-event-id={project} data-umami-event-from="shelf">See the project</a>}
+            {link && <a href={link.href} data-umami-event="prize-link" data-umami-event-toy={toy}>{link.text}</a>}
+          </p>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  h2 {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--t-label);
+    line-height: 1.3;
+  }
+  h2 span {
+    color: var(--ink-soft);
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 54px;
+    padding: 2px;
+    border: 0;
+    background: #f3ecdd;
+    cursor: pointer;
+  }
+  svg {
+    width: 60px;
+    max-width: 100%;
+    /* Not won yet: a faded copy. */
+    filter: grayscale(0.85) opacity(0.42);
+    transition: filter 0.2s;
+  }
+  button:hover svg,
+  button[aria-pressed='true'] svg,
+  button[data-won] svg {
+    filter: none;
+  }
+  button:hover,
+  button[data-won] {
+    background: var(--paper);
+    box-shadow: inset 0 0 0 2px #e6d9c3;
+  }
+  button[aria-pressed='true'] {
+    background: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  /* Its name, while you point at it. */
+  button::after {
+    content: attr(data-label);
+    position: absolute;
+    z-index: 1;
+    bottom: calc(100% + 4px);
+    padding: 3px 8px 4px;
+    background: var(--ink);
+    color: var(--page);
+    font: 400 var(--t-label)/1.2 var(--pixel);
+    white-space: nowrap;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  li:nth-child(6n + 1) button::after {
+    left: 0;
+  }
+  li:nth-child(6n) button::after {
+    right: 0;
+  }
+  @media (hover: hover) {
+    button:hover::after {
+      visibility: visible;
+    }
+  }
+  button:focus-visible::after {
+    visibility: visible;
+  }
+  @media (forced-colors: active) {
+    svg {
+      filter: none !important;
+      background: #fff;
+    }
+    button {
+      border: 1px solid;
+    }
+  }
+  .note {
+    min-height: 6.1em;
+    margin-top: 12px;
+    line-height: 1.45;
+  }
+  @media (max-width: 479px) {
+    .note {
+      min-height: 7.3em;
+    }
+  }
+  @media (min-width: 780px) and (max-width: 76.8745em) {
+    .note {
+      min-height: 4.6em;
+    }
+  }
+  /* With the machine on top, the note goes right under it when you win, and under the toys when you pick one. */
+  @media (max-width: 76.8745em) {
+    .shelf {
+      display: flex;
+      flex-direction: column;
+    }
+    .shelf[data-top] .note {
+      order: -1;
+      margin: 0 0 8px;
+    }
+    .shelf:not([data-top]) .note:not(:has(> :not([hidden]))) {
+      min-height: 0;
+      margin: 0;
+    }
+  }
+  .note p {
+    margin: 0;
+  }
+  .note a {
+    display: inline-block;
+  }
+  .note a:not(:last-child) {
+    margin-right: 18px;
+  }
+  .what {
+    font-size: 1.125rem;
+  }
+  .what b {
+    margin-right: 6px;
+    font: 400 var(--t-label)/1.4 var(--pixel);
+    color: var(--coral-deep);
+  }
+</style>
+
+<script>
+  import { load, save } from '../arm/progress.ts';
+  import { once } from '../track.ts';
+
+  const shelf = document.querySelector<HTMLElement>('[data-shelf]');
+  if (shelf) {
+    const toys = [...shelf.querySelectorAll<HTMLButtonElement>('[data-toy]')];
+    const count = shelf.querySelector<HTMLElement>('[data-count]')!;
+    const won = () => toys.filter((toy) => 'won' in toy.dataset);
+    const tally = () => {
+      count.hidden = won().length === 0;
+      count.textContent = `${won().length} of ${toys.length} won`;
+    };
+    const show = (open: HTMLButtonElement | null) => {
+      for (const toy of toys) toy.setAttribute('aria-pressed', String(toy === open));
+      const kind = open?.dataset.toy ?? 'none';
+      for (const note of shelf.querySelectorAll<HTMLElement>('[data-note]')) note.hidden = note.dataset.note !== kind;
+      save({ open: open?.dataset.name ?? null });
+    };
+
+    // Coming back from a link: everything is where it was.
+    const before = load();
+    for (const toy of toys) if (before.won.includes(toy.dataset.name!)) toy.setAttribute('data-won', '');
+    tally();
+    const last = toys.find((toy) => toy.dataset.name === before.open);
+    if (last) show(last);
+
+    for (const toy of toys)
+      toy.addEventListener('click', () => {
+        const open = toy.getAttribute('aria-pressed') !== 'true';
+        show(open ? toy : null);
+        if (open) once('shelf-toy', { toy: toy.dataset.name! });
+      });
+    document.addEventListener('claw:win', (e) => {
+      const { kind, open } = (e as CustomEvent<{ kind: number; open: boolean }>).detail;
+      const toy = toys.find((t) => t.dataset.toy === String(kind));
+      if (!toy) return;
+      toy.setAttribute('data-won', '');
+      save({ won: [...load().won, toy.dataset.name!] });
+      tally();
+      if (open) {
+        shelf.setAttribute('data-top', '');
+        show(toy);
+      }
+    });
+    document.addEventListener('claw:reset', () => {
+      for (const toy of toys) toy.removeAttribute('data-won');
+      save({ won: [] });
+      tally();
+      show(null);
+      shelf.removeAttribute('data-top');
+    });
+    // The Back button can bring up an older copy of this page. Use the newest progress instead.
+    addEventListener('pageshow', (e) => {
+      const names = won().map((toy) => toy.dataset.name!);
+      const now = load().won;
+      if (e.persisted && (now.length !== names.length || now.some((name) => !names.includes(name)))) location.reload();
+    });
+  }
+</script>

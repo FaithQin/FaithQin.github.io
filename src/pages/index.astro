@@ -1,0 +1,187 @@
+---
+import { getCollection } from 'astro:content';
+import { PRIZES } from '../arm/prizes.ts';
+import Card from '../components/Card.astro';
+import ClawMachine from '../components/ClawMachine.astro';
+import Shelf from '../components/Shelf.astro';
+import Base from '../layouts/Base.astro';
+import { EMAIL, INTRO } from '../site.ts';
+
+const work = (await getCollection('work', ({ data }) => data.show)).sort((a, b) => a.data.order - b.data.order);
+
+// A project that is off the site takes its prize with it.
+const shown = new Set<string | undefined>([undefined, ...work.map(({ id }) => id)]);
+const kinds = PRIZES.flatMap(({ project }, i) => (shown.has(project) ? [i] : []));
+---
+
+<Base>
+  <section class="hero">
+    <div class="wrap">
+      <div class="intro">
+        <h1>Hi! I’m<br />Faith Qin</h1>
+        <p class="line">{INTRO}</p>
+        <ul class="chips" role="list">
+          <li>Stanford EE sophomore</li>
+          <li>ARMLab</li>
+        </ul>
+        <p class="actions">
+          <a class="button" href={`mailto:${EMAIL}`} data-umami-event="link-email" data-umami-event-where="hero">Email me</a>
+          <a class="button plain" href="#work">See my work</a>
+        </p>
+      </div>
+      <ClawMachine kinds={kinds} />
+      <Shelf kinds={kinds} />
+    </div>
+  </section>
+
+  <section id="work" class="wrap work">
+    <h2>Work</h2>
+    <div class="cards">
+      {work.map((entry) => <Card entry={entry} />)}
+    </div>
+  </section>
+
+  <section id="about" class="about">
+    <div class="wrap">
+      <div class="frame photo">
+        <img
+          src="/media/faith-qin.jpg"
+          width="800"
+          height="800"
+          loading="lazy"
+          decoding="async"
+          alt="Faith Qin smiling, both hands raised to the forehead, with snowy mountains behind"
+        />
+      </div>
+      <div class="words">
+        <h2>About</h2>
+        <p>
+          I’m a sophomore at Stanford studying electrical engineering. I’m an undergraduate researcher in the
+          Assistive Robotics and Manipulation Lab (ARMLab) with Prof. Monroe Kennedy III, working on dexterous
+          manipulation and tactile sensing. Before robotics I co-founded Electrocean, where we set out to sequester
+          carbon and cultivate oysters using low-voltage electricity. Aside from robots, I throw pottery, rock climb, and am a Chinese
+          tea enthusiast!
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    overflow-x: clip;
+    isolation: isolate;
+  }
+  .hero .wrap {
+    display: grid;
+    justify-items: center;
+    gap: 28px 40px;
+    padding-block: 16px 24px;
+  }
+  .intro,
+  .hero :global(.shelf) {
+    width: 100%;
+  }
+  h1 {
+    font-size: clamp(var(--t-big), 14vw, 4.125rem);
+    line-height: 1;
+  }
+  .line {
+    max-width: 26ch;
+    margin: 16px 0 18px;
+    font-size: 1.375rem;
+    line-height: 1.4;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0 0;
+  }
+  @media (min-width: 76.875em) {
+    .hero .wrap {
+      grid-template: 'intro machine' auto 'shelf machine' 1fr / minmax(0, 1fr) auto;
+      row-gap: 22px;
+      justify-items: stretch;
+      padding-block: 10px 0;
+    }
+    .intro {
+      grid-area: intro;
+    }
+    h1 {
+      font-size: 3.78125rem;
+    }
+    .line {
+      margin: 12px 0 14px;
+    }
+    .actions {
+      margin-top: 16px;
+    }
+    .hero :global(.machine) {
+      grid-area: machine;
+    }
+    .hero :global(.shelf) {
+      grid-area: shelf;
+      align-self: end;
+      max-width: 430px;
+      margin-bottom: 106px;
+    }
+  }
+
+  /* The narrowest screens with two columns: the longest toy notes need a line more. */
+  @media (min-width: 76.875em) and (max-width: 84em) {
+    .hero .wrap {
+      row-gap: 12px;
+    }
+    .hero :global(.shelf .note) {
+      min-height: 7.25em;
+      margin-top: 4px;
+    }
+  }
+
+  .work {
+    padding-top: 32px;
+  }
+  h2 {
+    font-size: var(--t-head);
+  }
+  .work h2 {
+    margin-bottom: 22px;
+  }
+  .cards {
+    display: grid;
+    gap: 32px;
+  }
+
+  .about {
+    margin-top: 84px;
+  }
+  .about .wrap {
+    display: grid;
+    gap: 28px 64px;
+    align-items: center;
+  }
+  .photo {
+    width: min(260px, 70%);
+    aspect-ratio: 1;
+  }
+  .photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .words p {
+    max-width: 60ch;
+    margin: 16px 0 0;
+    font-size: 1.1875rem;
+  }
+  @media (min-width: 800px) {
+    .about .wrap {
+      grid-template-columns: 300px 1fr;
+    }
+    .photo {
+      width: 290px;
+    }
+  }
+</style>

@@ -1,0 +1,45 @@
+---
+import Sprite from './Sprite.astro';
+import { SOCIALS } from '../site.ts';
+
+interface Props {
+  /** Where on the page these are, for the visitor counts. */
+  where: 'header' | 'footer';
+}
+const { where } = Astro.props;
+---
+
+<ul class="socials" role="list">
+  {
+    SOCIALS.map(({ name, href, icon }) => (
+      <li>
+        <a href={href} aria-label={name} title={name} rel={href.startsWith('http') ? 'me noopener' : undefined} data-umami-event={`link-${name.toLowerCase()}`} data-umami-event-where={where}>
+          <Sprite name={icon} mono px="2px" />
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .socials {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: inherit;
+  }
+  a:hover {
+    color: var(--social-hover, var(--coral-deep));
+  }
+  a:hover :global(svg) {
+    transform: translateY(-2px);
+  }
+</style>

@@ -1,0 +1,246 @@
+---
+title: Electrocean
+order: 4
+icon: oyster
+label: Before robotics
+blurb: A startup I co-founded and ran as CEO to sequester carbon and cultivate oysters using low-voltage electricity. Awarded by VentureWell, OpenAir and others.
+description: It started as my backyard research project in high school. Then it grew into a startup that I co-founded and ran as CEO, where we set out to sequester carbon and cultivate oysters using low-voltage electricity.
+media:
+  clip: /media/electrocean-loop.mp4
+  large: /media/electrocean-loop-large.mp4
+  poster: /media/electrocean-loop.jpg
+  alt: Silent clips. Faith welds a rebar frame, solders a smaller one in a yard and paddles a float. She crouches beside the finished float at a dock. A wooden reel rolls up a line of oyster baskets, the baskets pull out into the water at night, and by day the reel lifts them out of a river, dripping, and the float drives off. She pitches on stage in New York beside her two co-founders, and hands turn a small model of the reel. The three of them hold award certificates on two stages and smile at the camera.
+  width: 1280
+  height: 720
+  focus: 30% 50%
+facts:
+  - { name: My role, value: 'Co-founder and CEO' }
+  - { name: When, value: 'Mar 2025 to Jul 2026' }
+  - { name: Where, value: 'Virginia Beach, VA' }
+---
+
+import Film from '../../components/Film.astro';
+import How from '../../components/How.astro';
+import Photos from '../../components/Photos.astro';
+import Talk from '../../components/Talk.astro';
+import Timeline from '../../components/Timeline.astro';
+import munich from '../../assets/electrocean/munich.jpg';
+
+## The idea
+
+We started Electrocean to sequester carbon. If you run a low-voltage current through seawater, the water around the cathode becomes less acidic, so the carbon dioxide dissolved in the water gets sequestered as limestone on the cathode.
+
+The alkaline water is great for shellfish, too, since they build their shells out of the same material (limestone!) that has a harder time growing as the ocean acidifies. With that boost in alkalinity, our system could help oysters grow about twice as fast with about half the mortality. Carbon credits aren't mandatory in the United States, so to make our product rely less on them, we built it for shellfish farms with oysters as our first use case.
+
+<How
+  alt="Pixel drawing of the farm system from the side. A float carries a reel and a power box. Wires run down from the box to both sides of a steel mesh just above the riverbed, and to an anode, a thin rod standing in crushed rock. Cages of oysters sit in a row right above the mesh, which is covered in white limestone, and CO2 arrows point down at it."
+  steps={[
+    'A small power supply runs a low-voltage current through the water.',
+    'The steel mesh acts as the cathode and makes the water around it less acidic.',
+    'Carbon dioxide in that water turns into limestone, the white crust on the mesh.',
+    'Oysters grow in cages right above the mesh.',
+    'The anode completes the circuit, and the acid it makes dissolves crushed rock, which captures more carbon dioxide.',
+    'The reel lays the cages out from a boat and rolls them back in.',
+  ]}
+/>
+
+## Five years
+
+<Timeline
+  steps={[
+    { when: '2021', text: 'I cold-emailed the inventor behind Biorock’s patent in eighth grade, and he wrote back!' },
+    { when: '2022', text: 'The first electrified prototype grew limestone in my backyard.' },
+    { when: 'Apr 2024', won: true, text: 'My floating Biorock reef design “BIOWATT” won Battelle’s National Climate Challenge and $5,000.' },
+    { when: 'Jan 2025', text: 'Built the full-size floating version.' },
+    { when: 'Mar 2025', text: 'We started the company.' },
+    { when: 'Apr 2025', won: true, text: 'Won the OpenAir Carbon Removal Challenge.' },
+    { when: 'Jul 2025', text: 'Scouted oyster farms in China.' },
+    { when: 'Feb 2026', won: true, text: 'Won the Moonshot category at Purdue’s pitch challenge and $1,500.' },
+    { when: 'Apr 2026', won: true, text: 'Won Jury Choice Award at Global Sustainability Challenge finals.' },
+    { when: '2026', won: true, text: 'Accepted into VentureWell Ocean Enterprise Accelerator and awarded $15,000.' },
+    { when: 'Jul 2026', text: 'I left to work on robots.' },
+  ]}
+/>
+
+## How I got started
+
+In second grade the Chesapeake Bay Foundation came to my school to talk about oysters, and by fifth grade I was volunteering with them. Over the years I realized oyster mortality was climbing fast, as ocean acidification and rising ocean temperatures threatened the oysters and their habitat. I also started to question the methods we were using to help them and how well they would hold up in a changing climate. So in eighth grade I went searching through research papers for a different approach. That's how I found Biorock, a technique first explored in 1976 that grows limestone on steel in seawater with a very low voltage. People were using it to help coral reefs, and since corals and oysters both build out of limestone, I wanted to know if it could help oysters too. I cold-emailed the inventor behind its patent to ask, and he wrote back!
+
+I asked local universities and conservation nonprofits to test it on oysters with me, but they all said no. So I took matters into my own hands and built the first prototype out of rebar in my backyard over winter break with my brother Jason. It ran on 7 to 9 volts and grew limestone, and I tested it with oysters both in a local river and in my backyard.
+
+<Photos
+  folder="electrocean"
+  items={[
+    { file: 'yard', when: 'Dec 30, 2022', caption: 'Soldering wire onto my first rebar frame in the backyard.', alt: 'Faith in safety glasses and a red sweater, soldering a wire to a rebar grid on the ground.' },
+    { file: 'paddle', when: 'Dec 30, 2022', caption: 'I paddled out on a float that afternoon.', alt: 'Faith in a red sweater and boots, standing on a plastic float and pushing off with a paddle.' },
+    { file: 'sunk', when: 'Dec 30, 2022', caption: 'In the water two hours after soldering!', alt: 'A thin rebar grid under shallow green water beside dock posts.' },
+  ]}
+/>
+
+Then I designed BIOWATT (Biologic Wave Attenuators), a floating reef that breaks waves, and it won Battelle's National Climate Challenge and $5,000. I presented it at Battelle's Innovations in Climate Resilience conference in April 2024, when I was 16.
+
+<Photos
+  folder="electrocean"
+  shape="wide"
+  items={[
+    { file: 'biowatt', when: '2024', caption: 'My render of BIOWATT, with a red flap that rides the waves to make power.', alt: '3D render of a floating platform at sea, with a white cage under it and a red flap resting on a wave.' },
+  ]}
+/>
+
+To find an anode that would last in seawater, I tested how fast three materials corroded for my IB chemistry paper. Platinized titanium held up best, losing under 1 mg on average while plain titanium lost 14 mg.
+
+<Photos
+  folder="electrocean"
+  items={[
+    { file: 'award', when: 'Apr 2024', caption: 'Accepting the award for BIOWATT. Photo: Battelle.', alt: 'Faith on a stage holding a glass award, standing between two men in suits.' },
+    { file: 'anodes', caption: 'The three anodes I tested, in platinized titanium, plain titanium and mixed metal oxide.', alt: 'Three metal strips side by side: a small mesh, a smooth plate and a dark mesh.' },
+    { file: 'bucket', focus: '50% 18%', caption: 'I ran the experiment in a 5-gallon bucket.', alt: 'A white bucket of cloudy water with a cathode and an anode clipped to opposite sides, labelled 18.3 cm apart.' },
+  ]}
+/>
+
+## Starting the company
+
+At the end of 2024, Jason, our friend Gabriel Boyd and I built the full-size floating version, and I learned to weld and shape rebar to do it. On New Year's Eve we were fitting rails to the float, and an hour into 2025 I was welding the frame! Five days later the frame sat upside down on the float at the dock, ready to flip into the water. Once it was in, it ran for months on 5.8 volts and about 1 amp and weakened the waves that rolled in.
+
+<Photos
+  folder="electrocean"
+  items={[
+    { file: 'rails', when: 'Dec 31, 2024', caption: 'Fitting the rails and the first rebar to the float.', alt: 'Faith in work gloves beside a long plastic float under trees, with metal rails and bent rebar laid across it.' },
+    { file: 'weld', when: 'Jan 1, 2025', caption: 'Welding the frame at 1:12 am.', alt: 'Faith in a welding helmet with sparks at her hands, behind a long rebar frame on a steel table.' },
+    { file: 'thumbs', when: 'Jan 6, 2025', focus: '50% 0%', caption: 'Rails on the float at 12:20 am.', alt: 'Faith in a purple hoodie giving two thumbs up at night, beside an upturned float with metal rails on it.' },
+  ]}
+/>
+<Photos
+  folder="electrocean"
+  shape="wide"
+  items={[
+    { file: 'frame', when: 'Jan 6, 2025', caption: 'The finished frame on the float, upside down, right before it went in.', alt: 'Faith crouching on a wet dock, smiling, with both hands on a welded rebar frame that sits on an upturned float.' },
+  ]}
+/>
+
+Next we wanted to measure how much carbon it could actually capture, so early in 2025 we built a small flow-through reactor on the dock, with live oysters attached to the cathode. We measured the water going in and coming out, and the dissolved carbon dropped by 28% on average.
+
+<Photos
+  folder="electrocean"
+  items={[
+    { file: 'rods', when: 'Mar 3, 2025', caption: 'Live oysters attached to the reactor’s cathode.', alt: 'A hand holding a black rebar rod with five oysters attached along it.' },
+    { file: 'reactor', when: 'Mar 3, 2025', caption: 'Our reactor was three buckets on the dock.', alt: 'Two red buckets and a white one in a row on a dock, joined by clear tubing.' },
+  ]}
+/>
+<Photos
+  folder="electrocean"
+  shape="wide"
+  items={[
+    { file: 'chart', when: 'Mar 2025', caption: 'What we measured before and after the reactor.', alt: 'Two line charts titled Water Before and After CO2 Removal. pH goes from about 8.18 to 8.20. Total DIC averages about 1,580 micromoles per kilogram before and 1,145 after.' },
+  ]}
+/>
+
+In March we wrote it all up in a whitepaper and turned the project into a company. Then we sent the paper to the OpenAir Carbon Removal Challenge, where we were a winning team and got to present at Carbon Unbound East in New York.
+
+<Photos
+  folder="electrocean"
+  items={[
+    { file: 'selfie', when: 'Apr 30, 2025', caption: 'Checking on the oysters on one of our rebar rods.', alt: 'Selfie of Faith in a sun hat on a dock, holding a rusty rebar rod with oysters attached.' },
+    { file: 'newyork', when: 'May 21, 2025', caption: 'Presenting at Carbon Unbound East with Jason and Gabe.', alt: 'Three people in matching grey polos on a stage. Faith, on the right, speaks into a microphone.' },
+  ]}
+/>
+
+## On the farms
+
+As CEO I ran our investor conversations, but I also wanted to hear from the people who'd actually use what we built, so I interviewed oyster farmers in Virginia, Maryland and North Carolina. Then in July 2025 I went to Xiapu, China, to scout their oyster farms and understand how they farm there, since China grows most of the world's shellfish.
+
+<Photos
+  folder="electrocean"
+  items={[
+    { file: 'buoys', when: 'Jul 16, 2025', caption: 'Hundreds of farm buoys off Xiapu.', alt: 'Hundreds of small red and blue buoys in rows on grey water.' },
+    { file: 'boat', when: 'Jul 15, 2025', caption: 'A boatload of oysters coming in at 10 pm.', alt: 'A boat at night with its deck covered in rows of mossy net bags.' },
+    { file: 'crane', when: 'Jul 15, 2025', caption: 'Lifting the bags off the boat.', alt: 'A big cluster of mossy net bags hanging from a cable over a lit yard at night.' },
+  ]}
+/>
+
+<Photos
+  folder="electrocean"
+  items={[
+    { file: 'wild', when: 'Aug 2025', caption: 'Photographing wild oysters under a bridge.', alt: 'Faith from behind, taking a phone picture of oysters growing on rocks at the edge of the water.' },
+    { file: 'hampton', when: 'Sep 2025', caption: 'At Hampton University’s marine science building.', alt: 'Faith and a man standing on either side of a blue Hampton University sign for Marine and Environmental Sciences.' },
+    { file: 'scrub', when: 'Nov 2025', focus: '72% 50%', caption: 'Scrubbing oysters on the dock at dusk.', alt: 'Faith kneeling on a dock in purple gloves, cleaning a muddy clump of oysters over the water.' },
+  ]}
+/>
+
+Early in 2026 we built our first system for a farm and named it C-BOARD (Carbon-Binding Oyster Alkalinity Restoration Device). The oyster baskets hung on a long line with a steel mesh under them, and an automated reel could roll the whole line in and out. We tested it in the water in January, measured the pH around it in February, and by April the reel was out on its float.
+
+<Photos
+  folder="electrocean"
+  items={[
+    { file: 'longline', when: 'Jan 12, 2026', caption: 'Baskets, long line and reel laid out in a garage.', alt: 'A line of black oyster baskets tied to yellow rope on a garage floor, leading to a large wooden reel on sawhorses.' },
+    { file: 'supply', when: 'Jan 27, 2026', caption: 'Testing C-BOARD at night on 2.8 volts.', alt: 'A small power supply in a plastic tub outdoors, with red digits reading 2.8 volts and 0.36 amps.' },
+    { file: 'reel', when: 'Apr 15, 2026', caption: 'The reel out on its float.', alt: 'A wooden reel taller than a person on a small float on the water, with someone sitting beside it.' },
+  ]}
+/>
+<Photos
+  folder="electrocean"
+  shape="wide"
+  items={[
+    { file: 'ph', when: 'Feb 2026', caption: 'The pH we measured around the system. Redder means less acidic.', alt: 'Overhead photo of the baskets in the water with a red overlay. Labels read pH 7.8 along the baskets and 8.1 beside them, on a scale from 7.7 to 8.' },
+  ]}
+/>
+<Film
+  src="/media/electrocean-lift.mp4"
+  poster="/media/electrocean-lift.jpg"
+  when="Apr 15, 2026"
+  caption="The automated reel rolling the whole line of baskets back up out of the river."
+  alt="Silent clip. On a float beside a pier, a big wooden reel rolls a line of baskets up out of the river with water pouring off it, while a person stands behind it."
+/>
+
+## Pitching it
+
+While we were building C-BOARD, we were also pitching it. In February 2026 we won the Moonshot category at Purdue's pitch challenge, and that same month we made it through the Global Sustainability Challenge's Americas final at Stanford to the global finale.
+
+<Photos
+  folder="electrocean"
+  shape="wide"
+  items={[
+    { file: 'stanford', when: 'Feb 13, 2026', caption: 'The three of us at the Americas final.', alt: 'Faith and her two co-founders in grey polos, smiling, each holding a certificate in a blue folder.' },
+  ]}
+/>
+
+The finale was at TU Munich on April 29, where we had five minutes and I opened our pitch. We won a [Jury Choice Award](https://www.youtube.com/watch?v=Bf9STDkijN8&t=6097s) for our "integrated and local solution"!
+
+<Talk
+  id="Bf9STDkijN8"
+  start={4861}
+  end={5171}
+  title="Electrocean's pitch at the Global Sustainability Challenge finale in Munich"
+  button="Play our Munich pitch"
+  poster={munich}
+  alt="Faith next to a Global Sustainability Challenge banner in Munich."
+/>
+
+We were also awarded $15,000 by the [VentureWell Ocean Enterprise Accelerator](https://venturewell.org/fall-2026-stage-1-ocean-enterprise-accelerator-cohort/) in 2026.
+
+## Moving to robotics
+
+The summer after my freshman year at Stanford, I kept connecting with more oyster operators and got to see one farm's whole operation on the Chesapeake Bay, from the nursery tanks to the sorting belt. With a graying workforce and farms struggling to find enough workers, that visit got me really into the automation side of the industry.
+
+<Photos
+  folder="electrocean"
+  items={[
+    { file: 'tanks', when: 'Jun 19, 2026', caption: 'The nursery tanks where young oysters start.', alt: 'Round white tanks of water in long troughs, with pipes running between them.' },
+    { file: 'floats', when: 'Jun 19, 2026', caption: 'Lines of floats over the farm.', alt: 'Rows of small white floats stretching across calm water.' },
+    { file: 'belt', when: 'Jun 19, 2026', caption: 'Oysters coming off the sorting belt.', alt: 'Small oysters on a white conveyor belt, dropping into square tubs.' },
+  ]}
+/>
+
+So that summer I also began learning about machine learning and neural networks, and in July 2026 I left Electrocean to go deep on physical AI. I 3D printed [an SO-101 arm](/work/so101/) and taught it a precision insertion task, and the following fall I joined ARMLab at Stanford to work on dexterous manipulation and tactile sensing.
+
+## Links
+
+The clip at the top uses footage from Stanford and TUM.
+
+- [Stanford's video](https://www.youtube.com/watch?v=ZssdBQX_ZsM&t=24s) of the Americas final, two minutes. I start at 0:24
+- [OpenAir's recap](https://www.youtube.com/watch?v=jHMF64LPrdk&t=8s) of the New York trip. I start at 0:08
+- [OpenAir's showcase](https://www.youtube.com/watch?v=qp1O5v21nT0) from New York, with all five winning teams
+- [Stanford Doerr School of Sustainability](https://sustainability.stanford.edu/news/global-sustainability-challenge-students-invent-solutions-energy-and-climate-adaptation) on the Americas final
+- [The Stanford Daily](https://stanforddaily.com/2026/02/19/inaugural-global-sustainability-final/) on the same event
+- [OpenAir](https://openair.beehiiv.com/p/announcing-the-2025-carbon-removal-challenge-finalists-d60a), announcing the 2025 finalists
+- [Global Sustainability Challenge](https://www.globalsustainabilitychallenge.org/spotlight/2025-26-global-finalists/), list of global finalists

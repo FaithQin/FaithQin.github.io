@@ -1,0 +1,95 @@
+---
+interface Props {
+  name: 'desk' | 'how';
+  alt: string;
+}
+const { name, alt } = Astro.props;
+---
+
+<div class:list={['scene', name]} role="img" aria-label={alt}>
+  <div class="art">
+    {name === 'how' && [0, 1, 2, 3, 4, 5].map((i) => <i class="bubble" style={`--i:${i}`} />)}
+    {name === 'desk' && <i class="ping" />}
+  </div>
+</div>
+
+<style>
+  .scene {
+    --s: 2px;
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+  }
+  .art {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(400 * var(--s));
+    height: calc(168 * var(--s));
+    margin: calc(-80 * var(--s)) 0 0 calc(-200 * var(--s));
+    background-size: 100% 100%;
+    image-rendering: pixelated;
+  }
+  .how .art {
+    margin-top: calc(-84 * var(--s));
+    background-image: url('/art/how.png');
+  }
+  .desk .art {
+    background-image: url('/art/desk.png');
+  }
+  /* Bubbles come off the charged mesh and stop at the surface. */
+  .bubble {
+    position: absolute;
+    left: calc((102 + var(--i) * 43) * var(--s));
+    top: calc(133 * var(--s));
+    width: calc((2 + mod(var(--i), 2)) * var(--s));
+    height: calc((2 + mod(var(--i), 2)) * var(--s));
+    background: #eefafa;
+    animation: rise calc(5.2s + var(--i) * 0.35s) steps(42) calc(var(--i) * -1.9s) infinite;
+  }
+  @keyframes rise {
+    to {
+      transform: translate(calc(5 * var(--s)), calc(-84 * var(--s)));
+    }
+  }
+  .ping {
+    position: absolute;
+    left: calc(214 * var(--s));
+    top: calc(24 * var(--s));
+    width: calc(10 * var(--s));
+    height: calc(10 * var(--s));
+    background: #e8563a;
+    box-shadow:
+      0 calc(-1 * var(--s)) 0 #3b2a22,
+      0 var(--s) 0 #3b2a22,
+      calc(-1 * var(--s)) 0 0 #3b2a22,
+      var(--s) 0 0 #3b2a22,
+      inset var(--s) var(--s) 0 #ff8a63;
+    animation: ping 3.2s steps(1) infinite;
+  }
+  /* One new message. */
+  .ping::before {
+    content: '';
+    position: absolute;
+    left: calc(4 * var(--s));
+    top: calc(2 * var(--s));
+    width: calc(2 * var(--s));
+    height: calc(6 * var(--s));
+    background: #fff;
+    box-shadow: calc(-1 * var(--s)) var(--s) 0 calc(-0.5 * var(--s)) #fff;
+  }
+  @keyframes ping {
+    0%,
+    100% {
+      transform: none;
+    }
+    6%,
+    18% {
+      transform: translateY(calc(-3 * var(--s)));
+    }
+    12%,
+    24% {
+      transform: none;
+    }
+  }
+</style>

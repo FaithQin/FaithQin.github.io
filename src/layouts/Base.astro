@@ -1,0 +1,173 @@
+---
+import '../styles/global.css';
+import Cursor from '../components/Cursor.astro';
+import Socials from '../components/Socials.astro';
+import Footer from '../components/Footer.astro';
+import { INTRO, UMAMI_ID } from '../site.ts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** For pages with no address of their own, like the 404 page. */
+  unlisted?: boolean;
+}
+const { title, description = INTRO, unlisted = false } = Astro.props;
+const fullTitle = title ? `${title} · Faith Qin` : 'Faith Qin';
+const url = new URL(Astro.url.pathname, Astro.site);
+const image = new URL('/link-preview.png', Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {unlisted ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#fbf8f1" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Faith Qin" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {!unlisted && <meta property="og:url" content={url} />}
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Faith Qin. A pixel drawing of a claw machine with a white robot arm inside, over a pile of plush toys." />
+    <meta name="twitter:card" content="summary_large_image" />
+    {UMAMI_ID && import.meta.env.PROD && <script is:inline async src="https://cloud.umami.is/script.js" data-website-id={UMAMI_ID} data-domains={Astro.site?.hostname} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap">
+      <a class="name" href="/">Faith Qin</a>
+      <nav aria-label="Main">
+        <a href="/#work">Work</a>
+        <a href="/#about">About</a>
+      </nav>
+      <Socials where="header" />
+    </header>
+    <main id="main"><slot /></main>
+    <Footer />
+    <Cursor />
+  </body>
+</html>
+
+<script>
+  import { once } from '../track.ts';
+
+  // How much of the page somebody has seen, in quarters. Each quarter is counted once.
+  // A page that fits on the screen never scrolls, so it counts nothing.
+  const marks = [25, 50, 75, 100];
+  const check = () => {
+    // Umami loads on its own time. Until it has, keep the marks for later.
+    if (!window.umami) return;
+    const seen = ((scrollY + innerHeight) / document.documentElement.scrollHeight) * 100;
+    while (marks.length && seen >= marks[0] - 0.5) once(`scroll-${marks.shift()}`);
+  };
+  let waiting = false;
+  addEventListener(
+    'scroll',
+    () => {
+      if (waiting || !marks.length) return;
+      waiting = true;
+      requestAnimationFrame(() => {
+        waiting = false;
+        check();
+      });
+    },
+    { passive: true },
+  );
+  // Coming back to a page, or following a link to part of it, can start it partway down.
+  addEventListener('load', () => scrollY > 0 && check());
+
+  // Links in the write-ups to other sites. The rest have names of their own.
+  addEventListener(
+    'click',
+    (e) => {
+      const link = (e.target as Element).closest?.('a[href^="http"]');
+      if (link && !link.hasAttribute('data-umami-event') && new URL((link as HTMLAnchorElement).href).host !== location.host)
+        once('link-out', { url: (link as HTMLAnchorElement).href });
+    },
+    true,
+  );
+</script>
+
+<style>
+  header {
+    display: flex;
+    align-items: center;
+    gap: 4px 28px;
+    padding-block: 14px;
+  }
+  .name,
+  nav a {
+    font-family: var(--pixel);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .name {
+    font-size: var(--t-title);
+    line-height: 1;
+  }
+  nav {
+    display: flex;
+    gap: 4px;
+    margin-right: auto;
+  }
+  nav a {
+    padding: 8px 10px;
+    font-size: var(--t-label);
+  }
+  .name:hover,
+  nav a:hover {
+    color: var(--coral-deep);
+  }
+  nav a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+  header :global(.socials) {
+    margin-right: -10px;
+  }
+  @media (max-width: 599px) {
+    header {
+      gap: 0 6px;
+      padding-block: 8px 4px;
+    }
+    .name {
+      font-size: var(--t-title);
+      white-space: nowrap;
+    }
+    nav {
+      gap: 0;
+    }
+    nav a {
+      padding: 10px 5px;
+      font-size: var(--t-label);
+    }
+    header :global(.socials) {
+      gap: 0;
+      margin-right: -8px;
+    }
+    header :global(.socials a) {
+      width: 37px;
+    }
+  }
+  @media (max-width: 479px) {
+    header {
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    nav {
+      order: 3;
+      gap: 12px;
+      width: 100%;
+      margin-left: -5px;
+    }
+  }
+</style>

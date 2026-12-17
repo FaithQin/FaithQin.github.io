@@ -1,0 +1,30 @@
+---
+import { sprite, type SpriteName } from '../pixel/sprites.ts';
+import { toPaths } from '../pixel/svg.ts';
+
+interface Props {
+  name: SpriteName;
+  /** CSS size of one art pixel. Defaults to the page's --px. */
+  px?: string;
+  /** Draw in the current text colour instead of the sprite's own colours. */
+  mono?: boolean;
+  class?: string;
+  /** Marks a drawing that comes alive once the table's script has loaded. */
+  still?: string;
+}
+
+const { name, px = 'var(--px)', mono = false, class: cls, still } = Astro.props;
+const grid = sprite(name);
+
+---
+
+<svg
+  class:list={['sprite', cls]}
+  data-still={still}
+  viewBox={`0 0 ${grid.w} ${grid.h}`}
+  style={`width:calc(${grid.w} * ${px});height:calc(${grid.h} * ${px})`}
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+>
+  {toPaths(grid, mono).map(([fill, d]) => <path fill={fill} d={d} />)}
+</svg>

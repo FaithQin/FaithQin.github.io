@@ -1,0 +1,23 @@
+---
+import { drawToy, TOYS, type ToyName } from '../arm/toys.ts';
+import { Grid } from '../pixel/grid.ts';
+import { toPaths } from '../pixel/svg.ts';
+
+interface Props {
+  name: ToyName;
+}
+// The same toy as in the claw machine, at half size.
+const grid = new Grid(32, 32);
+drawToy(grid, TOYS[Astro.props.name], 16, 16, 0);
+---
+
+<svg class="mascot" viewBox="0 0 32 32" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true">
+  {toPaths(grid).map(([fill, d]) => <path fill={fill} d={d} />)}
+</svg>
+
+<style>
+  .mascot {
+    flex: none;
+    max-width: none;
+  }
+</style>

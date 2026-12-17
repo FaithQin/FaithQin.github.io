@@ -1,0 +1,52 @@
+---
+interface Props {
+  looked: string;
+  was: string;
+  cost: string;
+}
+const { looked, was, cost } = Astro.props;
+---
+
+<div class="case">
+  <p class="looked"><span>Looked like</span>{looked}</p>
+  <p class="was"><span>Was</span>{was}</p>
+  <p class="cost"><span>Cost</span>{cost}</p>
+</div>
+
+<style>
+  .case {
+    margin: 24px 4px 0;
+    padding: 14px 18px 16px;
+    background: #f5edde;
+    box-shadow:
+      0 -4px 0 #f5edde,
+      0 4px 0 #f5edde,
+      -4px 0 0 #f5edde,
+      4px 0 0 #f5edde;
+  }
+  .case p {
+    display: grid;
+    grid-template-columns: 8.125rem 1fr;
+    align-items: baseline;
+    margin: 0;
+  }
+  .case p + p {
+    margin-top: 8px;
+  }
+  span {
+    white-space: nowrap;
+    color: var(--ink-soft);
+    font: 400 var(--t-label)/1.2 var(--pixel);
+  }
+  .was {
+    font-weight: 650;
+  }
+  .was span {
+    color: var(--coral-deep);
+  }
+  @media (max-width: 559px) {
+    .case p {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

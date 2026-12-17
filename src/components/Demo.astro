@@ -1,0 +1,108 @@
+---
+interface Props {
+  src: string;
+  poster: string;
+  label: string;
+  caption?: string;
+  /** What each part of the video shows, and the second it starts at. */
+  parts: { at: number; title: string; text: string }[];
+}
+const { src, poster, label, caption, parts } = Astro.props;
+---
+
+<figure data-demo>
+  <div class="frame">
+    <video src={src} poster={poster} width="1120" height="630" controls playsinline preload="none" aria-label={label}></video>
+  </div>
+  <ol class="parts" role="list">
+    {
+      parts.map(({ at, title, text }) => (
+        <li>
+          <button type="button" data-at={at} data-umami-event="demo-part" data-umami-event-part={title}>
+            <b>{title}</b> {text}
+          </button>
+        </li>
+      ))
+    }
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  figure {
+    margin: 26px 0 0;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .parts.parts {
+    margin: 20px 0 0;
+    padding: 0;
+  }
+  .parts.parts li {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+  button {
+    display: grid;
+    grid-template-columns: 8.125rem 1fr;
+    align-items: baseline;
+    width: 100%;
+    padding: 7px 10px 8px 14px;
+    border: 0;
+    border-left: 4px solid #e6d9c3;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--wood-mid);
+  }
+  button[aria-current] {
+    border-color: var(--coral);
+    background: #f5edde;
+  }
+  b {
+    color: var(--ink-soft);
+    font: 400 var(--t-label)/1.2 var(--pixel);
+  }
+  figcaption {
+    margin-top: 18px;
+  }
+  @media (max-width: 559px) {
+    button {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  import { once } from '../track.ts';
+
+  // The list follows the video, and each line jumps to its part.
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-demo]')) {
+    const video = demo.querySelector('video')!;
+    const parts = [...demo.querySelectorAll<HTMLButtonElement>('[data-at]')];
+    const mark = () => {
+      const now = parts.filter((part) => Number(part.dataset.at) <= video.currentTime + 0.05).pop();
+      for (const part of parts) {
+        if (part === now) part.setAttribute('aria-current', 'true');
+        else part.removeAttribute('aria-current');
+      }
+    };
+    for (const event of ['play', 'timeupdate', 'seeked']) video.addEventListener(event, mark);
+    // Nothing plays on its own, so a play is always the visitor's.
+    video.addEventListener('play', () => once('video-play', { video: 'demo' }));
+    for (const part of parts)
+      part.addEventListener('click', () => {
+        video.currentTime = Number(part.dataset.at);
+        video.play().catch(() => {});
+      });
+  }
+</script>

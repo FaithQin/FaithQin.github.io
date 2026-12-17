@@ -1,0 +1,48 @@
+---
+title: Drywall placement
+# Set show to false to drop this project from the whole site.
+# Its clip and poster sit in media-hidden/ so they aren't served. Move them back to public/media/ before setting show to true.
+show: false
+order: 2
+icon: panel
+label: Simulation, Nov 2026
+blurb: I trained a simulated arm with offline reinforcement learning to pick a drywall panel off a rack and set it flush on a wall.
+description: I trained a simulated arm to pick a drywall panel off a rack with a suction pad, turn it upright and place it flush on a wall.
+media:
+  clip: /media/drywall-loop.mp4
+  poster: /media/drywall-loop.jpg
+  alt: In simulation, an arm lifts a drywall panel off a rack, turns it upright and presses it onto a green target on a wall.
+  width: 960
+  height: 540
+facts:
+  - { name: Where, value: 'MuJoCo simulation' }
+repo: https://github.com/FaithQin/drywall-placement
+---
+
+import Stats from '../../components/Stats.astro';
+
+## What I built
+
+This was a take-home exercise. I built the scene in MuJoCo and ran a scripted controller until I had 50 successful demonstrations. I saved them the way a handheld recording device would, and converted them to robot data. Then I compared behavior cloning, which copies the demonstrations, with offline reinforcement learning (IQL) on a fixed dataset of 600 mixed-quality episodes.
+
+## The result
+
+<Stats
+  items={[
+    { value: '90%', text: 'IQL, nominal test episodes (269 of 300)' },
+    { value: '71%', text: 'the same runs, scored strictly' },
+    { value: '49%', text: 'behavior cloning from 50 demonstrations (29% scored strictly)' },
+  ]}
+/>
+
+The strict score also needs wall contact, a nearly still panel, and no force violation or collision. In a matched control on validation seeds, adding IQL's advantage weighting took the same code from placing 15% of panels to 87%!
+
+The 49% undersells behavior cloning. My early-stopping rule picked weak checkpoints, and with final weights it rose from 56% to 68% on validation seeds.
+
+A harder test with wider poses, heavier panels and noisy position estimates dropped IQL to 61% (41% scored strictly).
+
+## Limits
+
+- Everything is in simulation, even the demonstrations. A scripted controller made them.
+- The policy is told where the panel and the target are. It doesn't see camera images.
+- It pushes too hard. IQL broke the force limit in 16% of nominal episodes and the scripted controller broke it in none. I'd only run IQL with a guarded final move and a force limit it can't override.

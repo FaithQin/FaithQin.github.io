@@ -1,0 +1,36 @@
+---
+title: Juno
+order: 3
+icon: bubble
+label: AI agent, since Sep 2026
+blurb: An AI agent I built to run my school life. It checks Canvas, Gradescope and Ed, keeps my Google Calendar up to date with Outlook, nudges me before things are due, and takes requests by text.
+description: I built Juno, an AI agent that runs my school life. It checks Canvas, Gradescope and Outlook, keeps Todoist and my Google Calendar up to date, and texts me before things are due.
+media:
+  scene: desk
+  alt: Pixel drawing of a phone with a chat open, a checklist on the wall and a window in the morning.
+facts:
+  - { name: Since, value: 'Sep 2026' }
+  - { name: Built with, value: 'Python, SQLite, Docker' }
+---
+
+## What it does
+
+- adds new Canvas and Gradescope assignments to Todoist and checks them off once I submit
+- copies my Outlook meetings and Canvas events to Google Calendar
+- texts me at 8 pm the night before something is due, again two hours before, and 30 minutes before an Outlook meeting
+- finds duplicate tasks and asks before deleting one
+- clears the times I was holding for a meeting once it's booked
+- tells me when one of its own jobs or logins breaks
+
+When I text it on Telegram, it can
+
+- tell me what's due, check off tasks, and add, move or delete tasks and calendar events
+- read a photo or a link I send, search the web, and check Ed announcements
+- open Gradescope or Ed in a browser to look something up or fill in a form (it asks before submitting anything)
+- remember things I tell it
+
+I only use a language model for the chat, so the syncing and reminders keep working if it goes down. Juno has over 600 tests.
+
+## The code
+
+The repo is private, so email me if you'd like to know more.

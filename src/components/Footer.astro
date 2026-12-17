@@ -1,0 +1,341 @@
+---
+import Socials from './Socials.astro';
+import Sprite from './Sprite.astro';
+import { seat } from '../pixel/care.ts';
+import { FRAMES, SIZE } from '../pixel/friends.ts';
+import { EMAIL, RESUME } from '../site.ts';
+import { STEP } from '../table/walk.ts';
+
+// For anyone playing with the keyboard. Out of sight until one of them has the focus.
+const keys = [
+  ['faith', 'Tickle Faith'],
+  ['bot', 'Boop the robot'],
+  ['teapot', 'Pour the tea'],
+  ['plum', 'Shake the plum'],
+];
+---
+
+<footer>
+  <div class="table" data-table>
+  <div class="scene" aria-hidden="true">
+    <div class="wrap">
+      <div class="props">
+        <div class="roomy">
+          <Sprite name="pine" class="wide" still="pine" />
+        </div>
+        <div>
+          <Sprite name="tray" class="wide" still="tray" />
+          <Sprite name="traylet" class="narrow" still="traylet" />
+        </div>
+        <div>
+          <Sprite name="bamboo" class="wide" still="bamboo" />
+          <Sprite name="plum" still="plum" />
+        </div>
+      </div>
+      <div class="friends" data-still="friends" style={`--w:${SIZE.w};--h:${SIZE.h};--n:${FRAMES}`}></div>
+    </div>
+    <div class="bench"></div>
+    <canvas></canvas>
+  </div>
+  <div class="keys" role="group" aria-label="Things on the table">
+    {keys.map(([act, name]) => <button type="button" class="button plain" data-act={act}>{name}</button>)}
+  </div>
+  </div>
+  <div class="ground">
+    <div class="wrap">
+      <div>
+        <h2>Say hi!</h2>
+        <p>Email is the best way to reach me.</p>
+      </div>
+      <div class="mail">
+        <a class="address" href={`mailto:${EMAIL}`} data-umami-event="link-email" data-umami-event-where="footer-address">{EMAIL}</a>
+        <div class="tools">
+          <button type="button" class="button plain" data-copy={EMAIL} data-umami-event="copy-email">
+            <Sprite name="copy" mono px="1.5px" />
+            <span data-copy-label aria-live="polite">Copy</span>
+          </button>
+          <a class="button plain" href={RESUME} aria-label="Résumé (PDF)" data-umami-event="link-resume"><Sprite name="page" mono px="1.5px" />Résumé</a>
+        </div>
+      </div>
+      <Socials where="footer" />
+    </div>
+  </div>
+  <script define:vars={{ STEP, SET: seat('set', -1, 'plum')[0] }}>
+    // I only walk over to the plum when it is a whole number of my steps away,
+    // so the props move a little, 5 art px at most, where you can't see them move.
+    // Not with motion turned off: then I never go.
+    const table = document.currentScript.parentElement.querySelector('[data-table]');
+    const [scene, props, plum, me] = ['.scene', '.props', '[data-still="plum"]', '[data-still="friends"]'].map((s) => table.querySelector(s));
+    const px = parseFloat(getComputedStyle(table).getPropertyValue('--px')) || 2;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const nudge = (first) => {
+      const { top, bottom } = scene.getBoundingClientRect();
+      if (!first && !table.hasAttribute('data-live') && top < innerHeight && bottom > 0) return;
+      props.style.marginLeft = '';
+      // From where I pick it up, on my left, to where I stand. On the smallest screens there is no plum.
+      const far = Math.round((me.getBoundingClientRect().left - plum.getBoundingClientRect().left) / px) + SET;
+      const by = ((far % STEP) + STEP) % STEP;
+      const move = by >= STEP / 2 ? by - STEP : by;
+      if (plum.getBoundingClientRect().width && !calm.matches) props.style.marginLeft = `calc(${move} * var(--px))`;
+    };
+    nudge(true);
+    new ResizeObserver(() => nudge(false)).observe(scene);
+  </script>
+</footer>
+
+<style>
+  footer {
+    margin-top: 72px;
+  }
+  .table,
+  .scene {
+    position: relative;
+  }
+  .scene {
+    overflow-x: clip;
+  }
+  /* Drawn on top of the still picture, in the same places, with some air above to lift things into. */
+  canvas {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+    image-rendering: pixelated;
+    max-width: none;
+  }
+  .table[data-live] canvas {
+    visibility: visible;
+  }
+  .table[data-live] .scene {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .table[data-live] .scene .wrap {
+    visibility: hidden;
+  }
+  .keys {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(100% + 8px);
+    left: 20px;
+    display: none;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100% - 40px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .table[data-live] .keys {
+    display: flex;
+  }
+  .keys:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .scene .wrap {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  /* Pine, bamboo and plum are the Three Friends of Winter. Tea goes in the middle. */
+  .props,
+  .props div {
+    display: flex;
+    align-items: flex-end;
+  }
+  .props {
+    gap: calc(12 * var(--px));
+  }
+  .props div {
+    gap: calc(7 * var(--px));
+  }
+  .props :global(.narrow) {
+    display: none;
+  }
+  @media (max-width: 599px) {
+    .props {
+      gap: calc(8 * var(--px));
+    }
+    .props :global(.wide) {
+      display: none;
+    }
+    .props :global(.narrow) {
+      display: block;
+    }
+    .props .roomy {
+      display: none;
+    }
+  }
+  @media (max-width: 374px) {
+    .props > :last-child {
+      display: none;
+    }
+  }
+  /* Me and the robot, waving. One picture per frame, side by side. */
+  .friends {
+    width: calc(var(--w) * var(--px));
+    height: calc(var(--h) * var(--px));
+    background: url('/art/friends.png') 0 0 / calc(var(--w) * var(--n) * var(--px)) 100%;
+    image-rendering: pixelated;
+    /* Keeps both ends of the table on the same pixels. */
+    margin-right: mod(100%, var(--px));
+    animation: hello 4.4s step-end infinite paused;
+  }
+  .friends[data-seen] {
+    animation-play-state: running;
+  }
+  /* Eight frames, then a rest on the first one. */
+  @keyframes hello {
+    0% {
+      background-position-x: calc(var(--w) * 0 * var(--px));
+    }
+    4% {
+      background-position-x: calc(var(--w) * -1 * var(--px));
+    }
+    8% {
+      background-position-x: calc(var(--w) * -2 * var(--px));
+    }
+    12% {
+      background-position-x: calc(var(--w) * -3 * var(--px));
+    }
+    16% {
+      background-position-x: calc(var(--w) * -4 * var(--px));
+    }
+    20% {
+      background-position-x: calc(var(--w) * -5 * var(--px));
+    }
+    24% {
+      background-position-x: calc(var(--w) * -6 * var(--px));
+    }
+    28% {
+      background-position-x: calc(var(--w) * -7 * var(--px));
+    }
+    32%,
+    100% {
+      background-position-x: 0;
+    }
+  }
+  .ground {
+    background: #54392b;
+    color: #fdf1dc;
+    --social-hover: var(--marigold);
+  }
+  .ground .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 40px;
+    padding-block: 36px 44px;
+  }
+  h2 {
+    font-size: var(--t-head);
+  }
+  p {
+    max-width: 30ch;
+    margin: 8px 0 0;
+    line-height: 1.45;
+  }
+  .mail {
+    max-width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .address {
+    color: #fff;
+    min-width: 0;
+    font: 400 var(--t-title) / 1.2 var(--pixel);
+    text-underline-offset: 7px;
+    overflow-wrap: anywhere;
+  }
+  .address:hover {
+    color: var(--marigold);
+  }
+  .ground :global(.socials) {
+    margin-inline: -10px;
+  }
+  .button {
+    justify-content: center;
+  }
+  /* Room for "Copied!", so the rest stays put. */
+  [data-copy] {
+    min-width: 142px;
+  }
+  footer :global(:focus-visible) {
+    outline-color: var(--marigold);
+  }
+  @media (max-width: 899px) {
+    .ground .wrap {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
+
+<script>
+  // Wave only while somebody can see it.
+  const friends = document.querySelector<HTMLElement>('.friends');
+  if (friends) new IntersectionObserver((entries) => friends.toggleAttribute('data-seen', entries.at(-1)!.isIntersecting)).observe(friends);
+
+  // The table is for playing. Fetch the rest when somebody gets close to it.
+  const table = document.querySelector<HTMLElement>('[data-table]');
+  if (table) {
+    // After a quick scroll several entries can arrive together.
+    const near = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      near.disconnect();
+      import('../table/mount.ts').then(({ mount }) => mount(table));
+    }, { rootMargin: '300px' });
+    near.observe(table);
+  }
+
+  // Some browsers won't let a page write to the clipboard. Copying a selection still works in them.
+  const copy = async (button: HTMLButtonElement) => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy!);
+      return true;
+    } catch {
+      // Fixed and off screen, so nothing moves. 16px so phones don't zoom in.
+      const box = Object.assign(document.createElement('textarea'), { value: button.dataset.copy!, readOnly: true });
+      box.style.cssText = 'position: fixed; top: 0; left: -9999px; font-size: 16px';
+      document.body.append(box);
+      box.select();
+      box.setSelectionRange(0, box.value.length);
+      try {
+        return document.execCommand('copy');
+      } catch {
+        return false;
+      } finally {
+        box.remove();
+        button.focus({ preventScroll: true });
+      }
+    }
+  };
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    const label = button.querySelector('[data-copy-label]')!;
+    let timer = 0;
+    button.addEventListener('click', async () => {
+      if (await copy(button)) {
+        label.textContent = 'Copied!';
+      } else {
+        // Nothing worked, so I pick out the address for you to copy.
+        label.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Press ⌘C' : 'Press Ctrl+C';
+        const address = document.querySelector('.address');
+        if (address) getSelection()?.selectAllChildren(address);
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (label.textContent = 'Copy'), 2000);
+    });
+  }
+</script>

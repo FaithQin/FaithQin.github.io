@@ -1,0 +1,211 @@
+---
+import { KEYS } from '../arm/cabinet.ts';
+import { HEIGHT, WIDTH } from '../arm/claw.ts';
+
+interface Props {
+  /** Which prizes are in the machine, as positions in PRIZES. */
+  kinds: number[];
+}
+const { kinds } = Astro.props;
+const place = ({ x, w }: { x: number; w: number }) => `left:calc(${x} * var(--art));width:calc(${w} * var(--art))`;
+const ways = ['left', 'up', 'down', 'right'] as const;
+---
+
+<div class="machine" role="group" aria-label="Claw machine with a robot arm" data-claw data-kinds={kinds.join(',')}>
+  <div class="bench"></div>
+  <img draggable="false" src="/art/claw.png" width={WIDTH} height={HEIGHT} alt="Pixel drawing of a claw machine. Inside, a white robot arm is folded up next to a pile of plush toys." />
+  <script is:inline>
+    // Some toys are already out: do not flash the picture of a full machine.
+    try {
+      if (JSON.parse(sessionStorage.getItem('claw')).won.length) document.currentScript.parentElement.dataset.saved = '';
+    } catch {}
+  </script>
+  <canvas width={WIDTH} height={HEIGHT} aria-hidden="true"></canvas>
+  <p class="sign" data-sign aria-live="polite">Drag a toy to the chute</p>
+  <div class="keys">
+    {ways.map((way) => <button type="button" data-key={way} style={place(KEYS[way])} aria-label={`Move the claw ${way}`} />)}
+    <button type="button" data-key="grab" style={place(KEYS.grab)}>Grab</button>
+  </div>
+  <button class="start" type="button">Motion is off. Play anyway</button>
+</div>
+
+<style define:vars={{ w: WIDTH, h: HEIGHT }}>
+  .machine {
+    --art: 1px;
+    position: relative;
+    width: calc(var(--w) * var(--art));
+    /* The machine, and the tabletop it stands on. */
+    height: calc(var(--h) * var(--art) + 36px);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  img,
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(var(--h) * var(--art));
+    max-width: none;
+    image-rendering: pixelated;
+  }
+  canvas {
+    visibility: hidden;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .machine[data-ready] canvas {
+    visibility: visible;
+  }
+  .machine[data-saved] img,
+  .machine[data-ready] img {
+    visibility: hidden;
+  }
+  .bench {
+    position: absolute;
+    top: calc(var(--h) * var(--art));
+    left: 50%;
+    width: 220vw;
+    margin: -4px 0 0 -110vw;
+    z-index: -1;
+  }
+
+  .sign {
+    position: absolute;
+    top: calc(9 * var(--art));
+    left: 0;
+    right: 0;
+    height: calc(15 * var(--art));
+    display: grid;
+    place-items: center;
+    margin: 0;
+    font: 400 max(13px, calc(11 * var(--art)))/1 var(--pixel);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .keys button {
+    position: absolute;
+    top: calc(259 * var(--art));
+    height: max(44px, calc(42 * var(--art)));
+    padding: 0 0 calc(3 * var(--art));
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 400 max(16.5px, calc(11 * var(--art)))/1 var(--pixel);
+    cursor: pointer;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .keys button[data-key='grab'] {
+    display: grid;
+    place-items: center;
+    height: calc(42 * var(--art));
+    min-height: 0;
+    touch-action: manipulation;
+  }
+  /* Keep the place to tap tall when the drawn key is not. */
+  .keys button[data-key='grab']::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((42 * var(--art) - 44px) / 2)) 0;
+  }
+  /* The usual ring is the colour of the cabinet. */
+  .keys button:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 0;
+    box-shadow: 0 0 0 6px var(--paper);
+  }
+  .machine[data-mouse] .keys button:focus-visible {
+    outline: 0;
+    box-shadow: none;
+  }
+  @media (scripting: none) {
+    .keys {
+      display: none;
+    }
+  }
+
+  /* With motion turned off, the sign is the way in. */
+  .start {
+    position: absolute;
+    top: calc(9 * var(--art));
+    left: 0;
+    right: 0;
+    display: none;
+    height: calc(15 * var(--art));
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--link);
+    font: 400 max(13px, calc(11 * var(--art)))/1 var(--pixel);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .start::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0 -21px;
+  }
+  @media (prefers-reduced-motion: reduce) and (scripting: enabled) {
+    .machine:not([data-ready]) .start {
+      display: block;
+    }
+    .machine:not([data-ready]) .sign {
+      visibility: hidden;
+    }
+  }
+
+  /* On phones the machine reaches into the margins. */
+  @media (max-width: 479px) {
+    .machine {
+      margin-inline: -20px;
+    }
+  }
+  @media (max-width: 373px) {
+    .machine {
+      --art: calc((100vw - 4px) / 370);
+    }
+  }
+  /* Next to the intro it is always this size, so the table stays under the toys. */
+  @media (min-width: 780px) and (min-height: 640px), (min-width: 76.875em) {
+    .machine {
+      --art: 2px;
+    }
+  }
+</style>
+
+<script>
+  const stage = document.querySelector<HTMLElement>('[data-claw]');
+  if (stage) {
+    let loading: Promise<void> | undefined;
+    const load = () => (loading ??= import('../arm/mount.ts').then(({ mount }) => mount(stage)));
+    if ('saved' in stage.dataset) load();
+    else if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Nothing moves until you ask for it.
+      const start = () => {
+        if (loading) return;
+        load().then(() => {
+          stage.querySelector<HTMLElement>('[data-key="grab"]')!.focus({ preventScroll: true });
+          stage.dispatchEvent(new Event('claw:wake'));
+        });
+      };
+      for (const button of stage.querySelectorAll('button')) button.addEventListener('click', start);
+      // Pressing a toy counts too. A finger may only be scrolling past, so there it takes a tap.
+      const picture = stage.querySelector('img')!;
+      picture.addEventListener('pointerdown', (e) => e.pointerType !== 'touch' && e.button === 0 && start());
+      picture.addEventListener('click', start);
+    } else {
+      // Wait until the machine is nearly on screen and the page has finished its own work.
+      const seen = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        seen.disconnect();
+        if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 1500 });
+        else setTimeout(load, 200);
+      }, { rootMargin: '200px' });
+      seen.observe(stage);
+    }
+  }
+</script>

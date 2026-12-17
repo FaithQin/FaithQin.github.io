@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Just air" description="That page isn’t here." unlisted>
+  <div class="wrap">
+    <h1>Just air</h1>
+    <p>The claw came up empty! That page isn’t here. <a href="/">Back to the start</a></p>
+  </div>
+</Base>
+
+<script>
+  import { track } from '../track.ts';
+
+  // Umami sees the address but not that the page was missing, so say so. It is ready by the time the page has loaded.
+  addEventListener('load', () => track('not-found'));
+</script>
+
+<style>
+  .wrap {
+    padding-block: 60px 40px;
+  }
+  h1 {
+    font-size: var(--t-big);
+  }
+</style>

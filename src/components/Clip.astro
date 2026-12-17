@@ -1,0 +1,91 @@
+---
+import Sprite from './Sprite.astro';
+
+interface Props {
+  src: string;
+  /** The same clip at a higher resolution, for when it's shown big. */
+  large?: string;
+  poster: string;
+  label: string;
+  width: number;
+  height: number;
+  focus?: string;
+}
+const { src, large, poster, label, width, height, focus } = Astro.props;
+---
+
+<div class="clip" data-clip>
+  <video src={src} data-large={large} poster={poster} width={width} height={height} aria-label={label} muted loop playsinline preload="none"
+    style={focus && `object-position:${focus}`}
+  ></video>
+  <button type="button" aria-label="Play clip" data-state="paused">
+    <Sprite name="play" mono px="2px" class="when-paused" />
+    <Sprite name="pause" mono px="2px" class="when-playing" />
+  </button>
+</div>
+
+<style>
+  .clip {
+    position: relative;
+    height: 100%;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  button {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: var(--ink);
+    color: var(--page);
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--coral-deep);
+  }
+  button:focus-visible {
+    outline-color: var(--marigold);
+    outline-offset: -7px;
+  }
+  button[data-state='paused'] :global(.when-playing),
+  button[data-state='playing'] :global(.when-paused) {
+    display: none;
+  }
+</style>
+
+<script>
+  // Clips play only while they are on screen, and not at all if motion is turned off.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const clip of document.querySelectorAll<HTMLElement>('[data-clip]')) {
+    const video = clip.querySelector('video')!;
+    const button = clip.querySelector('button')!;
+    let wanted = !still;
+    if (video.dataset.large && video.clientWidth > 500) video.src = video.dataset.large;
+    const sync = () => {
+      button.dataset.state = video.paused ? 'paused' : 'playing';
+      button.setAttribute('aria-label', video.paused ? 'Play clip' : 'Pause clip');
+    };
+    video.addEventListener('play', sync);
+    video.addEventListener('pause', sync);
+    button.addEventListener('click', () => {
+      wanted = video.paused;
+      if (wanted) video.play();
+      else video.pause();
+    });
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && wanted) video.play().catch(() => {});
+        else video.pause();
+      },
+      { threshold: 0.35 },
+    ).observe(clip);
+  }
+</script>

@@ -1,0 +1,128 @@
+---
+title: SO-101 tube insertion
+order: 1
+icon: tube
+label: Physical robot, summer 2026
+blurb: Can a robot arm get better at contact-rich insertion when it receives load feedback from its own motors?
+description: Can a robot arm get better at contact-rich insertion when it receives load feedback from its own motors?
+media:
+  clip: /media/so101-loop.mp4
+  poster: /media/so101-loop.jpg
+  alt: The SO-101 arm picks up a test tube by its blue cap, carries it to a red rack and drops it in.
+  width: 832
+  height: 468
+facts:
+  - { name: Arm, value: 'LeRobot SO-101, 3D printed, about $300' }
+  - { name: When, value: 'Jul to Sep 2026' }
+repo: https://github.com/FaithQin/so101-tube-insertion
+---
+
+import Case from '../../components/Case.astro';
+import Demo from '../../components/Demo.astro';
+import Film from '../../components/Film.astro';
+import Stages from '../../components/Stages.astro';
+import Stats from '../../components/Stats.astro';
+import Timeline from '../../components/Timeline.astro';
+
+{/* With a word joiner, so the names stay on one line. */}
+export const [A, B] = ['ACT-\u2060A', 'ACT-\u2060B'];
+
+## How it all started
+
+At the start of the summer, my grandfather suffered a stroke and was diagnosed with late-stage Alzheimer's. I wanted this arm to help him out with daily tasks (even though I was biting off way more than a $300 robot arm could chew...). The original plan was a voice-controlled robot that could identify things like his meds, his glasses, a pen or a pencil on the desk and hand them to him (almost like a Jarvis for old people!). When the arm handed him something, I also wanted it to let go as soon as it felt his tug.
+
+<Film
+  src="/media/so101-cups.mp4"
+  poster="/media/so101-cups.jpg"
+  when="Aug 8, 2026"
+  caption="I controlled the follower arm above with a leader arm out of frame, demonstrating how it could grab a pair of scissors to hand to the user."
+  alt="Silent clip, sped up. Scissors, a pair of glasses and a pen stand in separate cups, and the white robot arm, driven through a second arm out of frame, lifts the scissors out and puts them back."
+/>
+
+While I was recording with the scissors, I found myself squeezing the gripper too hard take after take. The leader arm gave me no feedback, so I couldn't feel the scissors resisting and would just close the jaws all the way. Eventually the motor overloaded and the robot became unresponsive, and I had to reboot the whole system... That's when I noticed the motors had been reporting their load the whole time! However, LeRobot only fed a policy the cameras and the six joint positions, so it could never make out how hard it was squeezing or feel a tug at the handoff.
+
+A week in, I'd been through four task ideas in four days and still had no demonstration videos to train on! My original plan for my grandfather needed about 200 of them, plus training and the voice, all by Sep 15! ...and I had 34 days left. So I shrank it to one task and one question that the scissors had raised for me. I chose an insertion task on purpose, since I expected the readings to matter only once the tube met resistance.
+
+<Timeline
+  steps={[
+    { when: 'Aug 6', text: 'By 1 am I could drive the arm by moving a second arm by hand!' },
+    { when: 'Aug 14', text: 'I switched to standing a test tube in a rack.' },
+    { when: 'Aug 16', text: 'I recorded the 49 demonstrations I trained on.' },
+  ]}
+/>
+
+## The question
+
+I taught the SO-101 arm I'd 3D printed to pick up a test tube and stand it in a rack. Would it do better at precise insertion tasks if it could use its motors' load and current readings?
+
+To make it a fair test, I trained two ACT policies on the same demonstrations I had recorded. One policy, {A}, only saw the two cameras and the six joint positions, while the other, {B}, saw all of that plus the load and current of every joint.
+
+## The result
+
+<Stats
+  items={[
+    { value: '6 of 20', text: `tubes in the rack for ${A}, which only sees the cameras and joint positions` },
+    { value: '5 of 20', text: `tubes in the rack for ${B}, which also sees load and current` },
+    { value: '~25 points', text: 'the most the motor readings could have added.' },
+  ]}
+/>
+
+I ran 40 trials and counted one as a success if the tube ended up upright in the rack. {A} got 6 and {B} got 5, so I couldn't show that the motor readings helped.
+
+<Stages />
+
+Of the 29 failures, 27 stopped before the tube reached the rack, so most trials never got to the insertion part, where I expected the motor readings to help. {B} never managed to pick the tube up in any of its 15 failures. {A} got hold of it five times, but only by the tip of the cap, and the tube slipped out of the jaws every time. Three times the arm lost the tube and then went back to grab at the empty spot where it had started, as if it were still there.
+
+My guess is that the motor readings only help once the tube touches the rack, so next I'd start every trial with the tube already in the gripper to get more trials that far.
+
+## The demo
+
+<Demo
+  src="/media/so101-demo.mp4"
+  poster="/media/so101-demo.jpg"
+  label="36 second demo of the SO-101 arm. No sound."
+  parts={[
+    { at: 0, title: 'A clean run', text: 'The arm grabbed the tube, carried it over and dropped it in.' },
+    { at: 9.3, title: 'A recovery', text: 'The tube hit the rack, and the arm adjusted and got it in.' },
+    { at: 15.25, title: 'A missed grab', text: 'The arm missed the tube and kept moving up and down above it.' },
+    { at: 21.25, title: 'A bad grip', text: 'The arm only caught the edge of the cap, and the tube twisted out.' },
+    { at: 24.35, title: 'Stuck at the rack', text: 'A later policy reached the rack and couldn’t get the tube in.' },
+  ]}
+/>
+
+## Things that fooled me
+
+Here are 2 of the 8 times something that looked like a policy or arm problem turned out to be just a setup or code problem!
+
+<Case
+  looked="The policy re-recording or skipping episodes on its own."
+  was="The terminal turned my mouse wheel scrolls into arrow-key presses."
+  cost="Every test run before Aug 22 got cut into pieces 2 to 17 seconds long."
+/>
+<Case
+  looked="A broken arm."
+  was="My diagnostic scripts measured the joints on a ±100 scale, while the code that ran the arm used degrees."
+  cost="I spent two days chasing a fault that was mostly in my own scripts…"
+/>
+
+I wanted a way to tell the arm's problems apart from the policy's, so before every block of trials I replayed one of my own demonstrations on the arm. If the replay missed, I knew to check the arm and my setup before blaming the policy. I also found that a cold arm ran the same commands about a centimeter higher than a warm one, enough to miss the tube every time, so I started each block with two warm-up replays. In September, the replays also caught a worn gearbox in the elbow.
+
+For my next round, I wanted the arm to learn to recover, so I recorded 50 new demonstrations. Twenty of them targeted failures I'd measured on the bench, like the tube starting rotated or nudged off its mark. I also re-recorded any takes that felt hesitant. However, I realized a recovery starts as a hesitation, so I'd been throwing out the exact behavior I wanted the arm to learn. Sure enough, the median take had dropped from 11.9 seconds in my first set to 10.1, and the long recovery takes were gone. And because I'd set up every bad start by hand, the arm never saw how the tube got there! Next time I'd let the policy make its own mistakes and record only my corrections.
+
+## Limits
+
+- {B} had 12 more inputs than {A}, and robomimic found that inputs a task doesn't need can cost an image-based policy 2 to 29% on their own, so I can't tell whether the motor readings didn't help or the extra inputs hurt it.
+- When I tested {B} offline with its load and current readings held at their average, its planned moves changed about as much in free air as when the load jumped, so it didn't seem to be using them to feel contact.
+- It's only one task on one arm, with the tube always starting in the same spot, and I trained each policy once.
+
+## What I learned from
+
+- [Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware](https://tonyzhaozh.github.io/aloha/), Zhao, Kumar, Levine and Finn, 2023. This is the ALOHA paper, where ACT comes from, and I borrowed its way of counting how far each trial got
+- [How I Trained Action Chunking Transformer (ACT) on SO-101](https://huggingface.co/blog/sherryxychen/train-act-on-so-101), Sherry Chen, 2025. Her post gave a name to the pecking I kept seeing, and her list of mistakes is why I pinned my cameras and held episodes out for testing
+- [What Matters in Learning from Offline Human Demonstrations for Robot Manipulation](https://arxiv.org/abs/2108.03298), Mandlekar et al., 2021. This is the robomimic paper, and it warned me that giving a policy inputs the task doesn't need can make it worse
+- [FACTR 2](https://arxiv.org/abs/2606.12406), Oh, Liu, Tao, Han et al., 2026. In their insertion task, adding raw motor current to ACT almost doubled its success, so I designed this study as a low-cost version of theirs
+- [DAgger](https://arxiv.org/abs/1011.0686), Ross, Gordon and Bagnell, 2011. It's how I'd record recoveries next time
+- [LeRobot](https://huggingface.co/docs/lerobot/il_robots) from Hugging Face and the [SO-101 arm](https://github.com/TheRobotStudio/SO-ARM100) from TheRobotStudio. I built, recorded and trained everything with them, and patched LeRobot so the policy could read load and current
+- [GrowBot](https://artoftheproblem.com/pages/growbot-preview), Art of the Problem, 2026. The first of my four task ideas was to make my arm teach itself the way GrowBot does
+
+The rest of what I read, and what I took from each paper, is in [my reading notes](https://github.com/FaithQin/so101-tube-insertion/blob/main/methodology-recording-protocols.md).

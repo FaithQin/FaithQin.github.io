@@ -1,0 +1,96 @@
+---
+/** The short version of a long story, one line per step. "won" marks an award. */
+interface Props {
+  steps: { when: string; text: string; won?: boolean }[];
+}
+const { steps } = Astro.props;
+---
+
+<ol class="timeline" role="list">
+  {
+    steps.map(({ when, text, won }) => (
+      <li class:list={{ won }}>
+        <b>{when}</b>
+        <i aria-hidden="true" />
+        <span>
+          {won && <span class="hidden">Award: </span>}
+          {text}
+        </span>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .timeline.timeline {
+    position: relative;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The post everything hangs on. */
+  .timeline::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: calc(6.75rem + 20px);
+    width: 4px;
+    background: var(--wood);
+  }
+  .timeline.timeline li {
+    display: grid;
+    grid-template-columns: 6.75rem 12px 1fr;
+    gap: 0 16px;
+    margin: 0;
+    padding: 7px 0;
+    line-height: 1.45;
+  }
+  b {
+    color: var(--ink-soft);
+    font: 400 var(--t-label)/1.45 var(--pixel);
+    text-align: right;
+  }
+  i {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    margin-top: 0.4em;
+    background: var(--paper);
+    box-shadow:
+      0 -2px 0 var(--ink),
+      0 2px 0 var(--ink),
+      -2px 0 0 var(--ink),
+      2px 0 0 var(--ink);
+  }
+  .won i {
+    background: var(--marigold);
+  }
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (max-width: 599px) {
+    .timeline::before {
+      left: 6px;
+    }
+    .timeline.timeline li {
+      grid-template-columns: 12px 1fr;
+    }
+    b {
+      grid-area: 1 / 2;
+      text-align: left;
+    }
+    i {
+      grid-area: 1 / 1;
+      margin-left: 2px;
+    }
+    li > span {
+      grid-area: 2 / 2;
+    }
+  }
+</style>

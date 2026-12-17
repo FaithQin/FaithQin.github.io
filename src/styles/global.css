@@ -1,0 +1,225 @@
+@import '@fontsource/departure-mono/400.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+
+:root {
+  --px: 2px;
+
+  --page: #fbf8f1;
+  --paper: #fffdf8;
+  --ink: #3b2a22;
+  --ink-soft: #6a5347;
+  --wood-light: #f0c48c;
+  --wood: #d99f63;
+  --wood-mid: #b97b46;
+  --wood-dark: #6b4128;
+  --leaf: #82b04d;
+  --leaf-deep: #3a6432;
+  --leaf-pale: #e6f0cf;
+  --coral: #e8563a;
+  --coral-deep: #b03a22;
+  --marigold: #f6b73c;
+  --link: #2f5f2a;
+
+  --pixel: 'Departure Mono', ui-monospace, monospace;
+  /* Drawn on an 11px grid, so every size is a multiple of half that. */
+  --t-label: 1.03125rem;
+  --t-title: 1.375rem;
+  --t-sub: 1.71875rem;
+  --t-head: 2.0625rem;
+  --t-big: 2.75rem;
+  --body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --wide: 1180px;
+  --gutter: 20px;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --gutter: 40px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+  -webkit-text-size-adjust: 100%;
+  /* The same weight for light text on dark as for dark on light. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1.125rem/1.6 var(--body);
+  font-synthesis: none;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--pixel);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+p,
+li,
+figcaption {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--link);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+a:hover {
+  color: var(--coral-deep);
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+.sprite {
+  flex: none;
+  max-width: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--marigold);
+  color: var(--ink);
+}
+
+.wrap {
+  width: 100%;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+main {
+  flex: 1;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+  z-index: 10;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--page);
+}
+.skip:focus {
+  left: 12px;
+  top: 12px;
+}
+
+/* A thin frame with stepped corners, made of hard shadows so it stays crisp at any size. */
+.frame {
+  position: relative;
+  margin: 2px;
+  background: var(--paper);
+  box-shadow:
+    0 -2px 0 var(--ink),
+    0 2px 0 var(--ink),
+    -2px 0 0 var(--ink),
+    2px 0 0 var(--ink),
+    0 6px 0 #3b2a221f;
+}
+
+.button {
+  --edge: #274a22;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 2px;
+  padding: 6px 18px 9px;
+  border: 0;
+  background: var(--leaf-deep);
+  color: #fff;
+  font: 400 var(--t-label)/1.2 var(--pixel);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    inset 0 -3px 0 var(--edge),
+    0 -2px 0 var(--ink),
+    0 2px 0 var(--ink),
+    -2px 0 0 var(--ink),
+    2px 0 0 var(--ink);
+}
+.button:hover {
+  background: #467a3c;
+  color: #fff;
+}
+.button:active {
+  padding: 8px 18px 7px;
+  box-shadow:
+    inset 0 2px 0 var(--edge),
+    0 -2px 0 var(--ink),
+    0 2px 0 var(--ink),
+    -2px 0 0 var(--ink),
+    2px 0 0 var(--ink);
+}
+.button.plain {
+  --edge: #e6d9c3;
+  background: var(--paper);
+  color: var(--ink);
+}
+.button.plain:hover {
+  background: #fff3d9;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chips li {
+  padding: 4px 10px 5px;
+  background: var(--leaf-pale);
+  color: var(--leaf-deep);
+  font: 400 var(--t-label)/1.3 var(--pixel);
+}
+
+.bench {
+  height: calc(20 * var(--px));
+  background: url('/art/bench.png') 0 0 / calc(96 * var(--px)) calc(20 * var(--px)) repeat-x;
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

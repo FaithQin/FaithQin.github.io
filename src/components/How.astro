@@ -1,0 +1,59 @@
+---
+import Scene from './Scene.astro';
+
+/** The drawing of how something works, with a numbered list that matches the numbers in it. */
+interface Props {
+  alt: string;
+  steps: string[];
+}
+const { alt, steps } = Astro.props;
+---
+
+<figure class="how">
+  <div class="frame"><Scene name="how" alt={alt} /></div>
+  <ol role="list">
+    {steps.map((step, i) => <li style={`--i:${i}`}>{step}</li>)}
+  </ol>
+</figure>
+
+<style>
+  figure {
+    margin: 26px 0 30px;
+  }
+  .frame {
+    height: 336px;
+  }
+  .how.how ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 28px;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Not a list item as far as the browser is concerned, so the page's own bullets stay away. */
+  .how.how li {
+    position: relative;
+    display: block;
+    margin: 0;
+    padding-left: 40px;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  /* The same circles as in the picture. */
+  .how.how li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: 26px;
+    height: 26px;
+    background: url('/art/numbers.png') calc(var(--i) * -26px) 0 / 156px 26px no-repeat;
+    image-rendering: pixelated;
+  }
+  @media (max-width: 599px) {
+    .how.how ol {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

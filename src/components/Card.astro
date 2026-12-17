@@ -1,0 +1,158 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Clip from './Clip.astro';
+import Mascot from './Mascot.astro';
+import Scene from './Scene.astro';
+import Sprite from './Sprite.astro';
+
+interface Props {
+  entry: CollectionEntry<'work'>;
+}
+const { entry } = Astro.props;
+const { title, icon, label, blurb, media } = entry.data;
+---
+
+<article class="card frame">
+  <div class="media">
+    {
+      'clip' in media ? (
+        <Clip src={media.clip} large={media.large} poster={media.poster} label={media.alt} width={media.width} height={media.height} focus={media.focus} />
+      ) : (
+        <Scene name={media.scene} alt={media.alt} />
+      )
+    }
+  </div>
+  <div class="text">
+    <div class="what">
+      <p class="label"><Mascot name={icon} />{label}</p>
+      <h3><a href={`/work/${entry.id}/`} data-umami-event="project-open" data-umami-event-id={entry.id} data-umami-event-from="card">{title}</a></h3>
+      <p class="blurb">{blurb}</p>
+    </div>
+    <p class="more" aria-hidden="true">Read the whole story<Sprite name="arrow" mono px="1.5px" /></p>
+  </div>
+</article>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.12s steps(2);
+  }
+  .card:hover {
+    transform: translateY(-4px);
+  }
+  .media {
+    position: relative;
+    height: 264px;
+    overflow: hidden;
+    border-bottom: 2px solid var(--ink);
+    background: #e9e0d2;
+  }
+  .text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 20px 22px 20px;
+  }
+  p {
+    margin: 0;
+  }
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 32px;
+    color: var(--ink-soft);
+    font: 400 var(--t-label)/1.2 var(--pixel);
+  }
+  h3 {
+    margin-top: 10px;
+    font-size: var(--t-title);
+  }
+  h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  /* The whole card is the link, except the clip's own button. */
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  h3 a:focus-visible {
+    outline: none;
+  }
+  .card:has(h3 a:focus-visible) {
+    outline: 3px solid var(--coral);
+    outline-offset: 6px;
+  }
+  .media :global(button) {
+    z-index: 1;
+  }
+  .blurb {
+    margin: 10px 0 0;
+  }
+  .what {
+    flex: 1;
+  }
+  .more {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    color: var(--link);
+    font: 400 var(--t-label)/1.2 var(--pixel);
+  }
+  .more :global(svg) {
+    transition: transform 0.12s steps(2);
+  }
+  .card:hover .more :global(svg) {
+    transform: translateX(6px);
+  }
+  /* Picture on the left, words on the right. */
+  @media (min-width: 700px) {
+    .card {
+      flex-direction: row;
+    }
+    .media {
+      flex: 0 0 50%;
+      height: auto;
+      min-height: 264px;
+      border-right: 2px solid var(--ink);
+      border-bottom: 0;
+    }
+    .text {
+      justify-content: center;
+      padding: 24px 32px;
+    }
+    .what {
+      flex: none;
+    }
+  }
+  @media (min-width: 1000px) {
+    .media {
+      min-height: 320px;
+    }
+    .text {
+      padding: 28px 44px;
+    }
+    h3 {
+      margin-top: 14px;
+      font-size: var(--t-sub);
+    }
+    .blurb {
+      margin: 14px 0 6px;
+    }
+  }
+  @media (max-width: 599px) {
+    .media {
+      height: 220px;
+    }
+    .media:has(.scene) {
+      height: 316px;
+    }
+    .text {
+      padding: 18px;
+    }
+  }
+</style>
