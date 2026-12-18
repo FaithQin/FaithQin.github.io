@@ -1,7 +1,19 @@
 // The claw machine's cabinet, in art pixels.
 import { Grid } from '../pixel/grid.ts';
 
+/** The picture, in art pixels. The handheld on phones is the same width and taller. */
+export const WIDTH = 370;
+export const HEIGHT = 305;
+
 export type Key = 'left' | 'up' | 'down' | 'right' | 'grab';
+export type Box = { x: number; y: number; w: number; h: number };
+/** What the buttons look like this frame. */
+export type Look = { pressed: ReadonlySet<Key>; closed: boolean; party: number };
+/**
+ * What is drawn around the toys and the arm. The glass, the base under it and the prize door stay
+ * where they are, so the game plays the same in every one.
+ */
+export type Shell = { height: number; keys: Record<Key, Box>; front(): Grid; trim(g: Grid, look: Look): void };
 
 /** The controls and the prize door on the front panel. The page puts real buttons over the keys. */
 export const KEYS = {
@@ -13,7 +25,9 @@ export const KEYS = {
   door: { x: 313, y: 262, w: 46, h: 37 },
 };
 
-const GLASS = { left: 10, top: 29, right: 359, bottom: 258 };
+export const GLASS = { left: 10, top: 29, right: 359, bottom: 258 };
+/** How tall the base under the glass is. */
+export const BASE = 45;
 // Where the shelf ends, and the low walls on both sides of the toys. Drawn where they really are:
 // claw.ts has the same shapes in millimetres.
 const SHELF = { right: 189, top: 215 };
@@ -68,10 +82,30 @@ export const walls = () =>
     return { x: x - 1, y: top, at };
   });
 
+/** The base under the glass, all the way across. */
+export function base(g: Grid, w: number) {
+  const { bottom } = GLASS;
+  g.rect(0, bottom, w, BASE, 'k').rect(1, bottom + 1, w - 2, BASE - 2, 'r').rect(1, bottom + 1, w - 2, 1, 'R').rect(1, bottom + BASE - 4, w - 2, 3, 'd');
+}
+
+/** The door the prizes come out of. */
+export function door(g: Grid) {
+  const d = KEYS.door;
+  g.rect(d.x - 1, d.y - 1, d.w + 2, d.h + 1, 'k').rect(d.x, d.y, d.w, d.h, 'f').rect(d.x + 2, d.y + 2, d.w - 4, d.h - 2, 'F');
+  g.rect(d.x, d.y, d.w, 1, 'R').rect(d.x + 2, d.y + d.h - 3, d.w - 4, 3, 'd');
+}
+
+/** A shine on the glass. */
+export function shine(g: Grid) {
+  const { top, right } = GLASS;
+  for (const [x, n] of [[right - 46, 30], [right - 38, 30], [right - 20, 14]])
+    for (let i = 0; i < n; i++) g.set(x - i, top + 8 + i, 'W').set(x - i + (n > 14 && x === right - 46 ? 1 : 0), top + 8 + i, 'W');
+}
+
 /** The cabinet itself. Empty where the glass is. */
 export function front(w: number, h: number): Grid {
   const g = new Grid(w, h);
-  const { left, top, right, bottom } = GLASS;
+  const { left, right, bottom } = GLASS;
 
   // Side posts
   for (const [x, n] of [[0, left], [right, w - right]]) {
@@ -84,16 +118,46 @@ export function front(w: number, h: number): Grid {
   g.rect(9, 8, w - 18, 17, 'k').rect(10, 9, w - 20, 15, 'p').rect(10, 9, w - 20, 1, 'P');
 
   // Front panel
-  g.rect(0, bottom, w, 45, 'k').rect(1, bottom + 1, w - 2, 43, 'r').rect(1, bottom + 1, w - 2, 1, 'R').rect(1, bottom + 41, w - 2, 3, 'd');
+  base(g, w);
   for (const x of [6, w - 8]) for (const y of [bottom + 5, bottom + 37]) g.rect(x, y, 2, 2, 'd').set(x, y, 'R');
-  const d = KEYS.door;
-  g.rect(d.x - 1, d.y - 1, d.w + 2, d.h + 1, 'k').rect(d.x, d.y, d.w, d.h, 'f').rect(d.x + 2, d.y + 2, d.w - 4, d.h - 2, 'F');
-  g.rect(d.x, d.y, d.w, 1, 'R').rect(d.x + 2, d.y + d.h - 3, d.w - 4, 3, 'd');
+  door(g);
   // Feet
   for (const x of [8, w - 34]) g.rect(x, bottom + 45, 26, 2, 'k');
 
-  // A shine on the glass
-  for (const [x, n] of [[right - 46, 30], [right - 38, 30], [right - 20, 14]])
-    for (let i = 0; i < n; i++) g.set(x - i, top + 8 + i, 'W').set(x - i + (n > 14 && x === right - 46 ? 1 : 0), top + 8 + i, 'W');
+  shine(g);
   return g;
 }
+
+/** The claw machine, as it stands next to the intro. */
+export const CABINET: Shell = {
+  height: HEIGHT,
+  keys: KEYS,
+  front: () => front(WIDTH, HEIGHT),
+  /** The lights around the sign, and the keys. */
+  trim(g, { pressed, closed, party }) {
+    const beat = Math.floor((2.2 - party) / 0.14);
+    for (let i = 0; i < 22; i++) {
+      const x = 15 + i * 16;
+      const on = party > 0 ? (i + beat) % 3 === 0 : i % 2 === 0;
+      g.rect(x, 3, 3, 3, on ? 'Y' : 'o').set(x, 3, on ? 'W' : 'y');
+    }
+    for (const key of ['left', 'up', 'down', 'right', 'grab'] as const) {
+      const { x, y, w, h } = KEYS[key];
+      const down = pressed.has(key) || (key === 'grab' && closed) ? 2 : 0;
+      const [face, light, dark] = key === 'grab' ? ['y', 'Y', 'o'] : ['p', 'W', 'm'];
+      g.rect(x + 1, y, w - 2, h, 'k').rect(x, y + 1, w, h - 2, 'k');
+      g.rect(x + 1, y + 1, w - 2, h - 2, dark).rect(x + 1, y + 1 + down, w - 2, h - 5, face).rect(x + 1, y + 1 + down, w - 2, 1, light);
+      if (down) g.rect(x + 1, y + 1, w - 2, down, 'k');
+      if (key === 'grab') continue;
+      const cx = x + Math.floor(w / 2);
+      const cy = y + 12 + down;
+      for (let i = 0; i < 6; i++) {
+        const n = i * 2 + 1;
+        if (key === 'left') g.rect(cx - 3 + i, cy - i, 1, n, 'k');
+        if (key === 'right') g.rect(cx + 2 - i, cy - i, 1, n, 'k');
+        if (key === 'up') g.rect(cx - i, cy - 3 + i, n, 1, 'k');
+        if (key === 'down') g.rect(cx - i, cy + 2 - i, n, 1, 'k');
+      }
+    }
+  },
+};

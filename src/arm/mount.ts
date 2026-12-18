@@ -1,7 +1,8 @@
 import { Grid } from '../pixel/grid.ts';
 import { RGB } from '../pixel/palette.ts';
-import type { Key } from './cabinet.ts';
-import { Claw, HEIGHT, WIDTH } from './claw.ts';
+import { CABINET, type Key } from './cabinet.ts';
+import { Claw, WIDTH } from './claw.ts';
+import { HANDHELD, PAD, PHONE, SIGN, ways } from './handheld.ts';
 import { PRIZES } from './prizes.ts';
 import { load } from './progress.ts';
 import { once } from '../track.ts';
@@ -28,17 +29,32 @@ export function mount(stage: HTMLElement) {
   const label = keys.find((b) => b.dataset.key === 'grab')!;
   const ctx = canvas.getContext('2d')!;
   canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  // On a phone held upright the machine is a handheld.
+  const phone = matchMedia(PHONE);
+  let shell = phone.matches ? HANDHELD : CABINET;
+  const handheld = () => shell === HANDHELD;
+  const how = () => (handheld() ? SIGN : HOW);
 
   // Pick up where the visitor left off.
   const kinds = stage.dataset.kinds!.split(',').map(Number);
   const won = load().won.map((name) => PRIZES.findIndex(({ toy }) => toy === name)).filter((kind) => kinds.includes(kind));
-  const claw = new Claw(kinds, won);
+  const claw = new Claw(kinds, won, shell);
   if (claw.empty) sign.textContent = 'You got everything!';
   else if (won.length) sign.textContent = `Welcome back! ${claw.toys.length} to go`;
-  const grid = new Grid(WIDTH, HEIGHT);
-  const image = ctx.createImageData(WIDTH, HEIGHT);
-  const pixels = new Uint32Array(image.data.buffer);
+  let grid: Grid;
+  let image: ImageData;
+  let pixels: Uint32Array;
+  const dress = () => {
+    shell = phone.matches ? HANDHELD : CABINET;
+    claw.dress(shell);
+    canvas.height = shell.height;
+    grid = new Grid(WIDTH, shell.height);
+    image = ctx.createImageData(WIDTH, shell.height);
+    pixels = new Uint32Array(image.data.buffer);
+    // Turned round while the sign said how to play: say it for this one.
+    if (sign.textContent === HOW || sign.textContent === SIGN) sign.textContent = how();
+  };
+  dress();
   const held = new Set<Way>();
   let running = false;
   let last = 0;
@@ -73,7 +89,7 @@ export function mount(stage: HTMLElement) {
       clearTimeout(remind);
       if (said && !claw.holding)
         remind = window.setTimeout(() => {
-          if (sign.textContent === said) sign.textContent = HOW;
+          if (sign.textContent === said) sign.textContent = how();
         }, 2600);
     }
     const next = claw.empty ? 'Start over' : claw.closed ? 'Let go' : 'Grab';
@@ -111,7 +127,7 @@ export function mount(stage: HTMLElement) {
 
   const at = (e: PointerEvent): [number, number] => {
     const box = canvas.getBoundingClientRect();
-    return [((e.clientX - box.left) / box.width) * WIDTH, ((e.clientY - box.top) / box.height) * HEIGHT];
+    return [((e.clientX - box.left) / box.width) * WIDTH, ((e.clientY - box.top) / box.height) * canvas.height];
   };
 
   // Mouse and pen: the claw follows. Touch: it follows a finger that starts on a toy or on the claw,
@@ -131,6 +147,8 @@ export function mount(stage: HTMLElement) {
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || mine !== null) return;
     const touch = e.pointerType === 'touch';
+    // On the handheld a finger on the screen only scrolls: the pad and the button play.
+    if (touch && handheld()) return;
     const [x, y] = at(e);
     const tip = claw.tip;
     off = [0, 0];
@@ -171,24 +189,49 @@ export function mount(stage: HTMLElement) {
     }
     wake();
   };
+  // Grab, let go, or start over.
+  const act = () => {
+    once('claw-play');
+    if (claw.empty) {
+      claw.refill();
+      sign.textContent = how();
+      document.dispatchEvent(new CustomEvent('claw:reset'));
+      once('claw-reset');
+    } else claw.grip(!claw.closed);
+    wake();
+  };
   for (const button of keys) {
     const key = button.dataset.key as Key;
     // Safari does not focus a button when you click it.
     button.addEventListener('pointerup', () => button.focus({ preventScroll: true }));
     if (key === 'grab') {
-      button.addEventListener('click', () => {
-        once('claw-play');
-        if (claw.empty) {
-          claw.refill();
-          sign.textContent = HOW;
-          document.dispatchEvent(new CustomEvent('claw:reset'));
-          once('claw-reset');
-        } else claw.grip(!claw.closed);
-        wake();
+      // When a thumb last touched it on the handheld.
+      let thumbed = -Infinity;
+      button.addEventListener('click', (e) => {
+        // The click after a tap: the thumb already pressed it when it came down. The keyboard's and a
+        // screen reader's presses have no thumb, so they count.
+        if (handheld() && e.detail && performance.now() - thumbed < 800) return;
+        act();
       });
+      // It goes on touching down, so a second thumb on it works while the first one steers.
+      button.addEventListener('pointerdown', (e) => {
+        if (!handheld() || e.pointerType !== 'touch') return;
+        thumbed = performance.now();
+        claw.pressed.add('grab');
+        act();
+      });
+      for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+        button.addEventListener(end, () => {
+          if (!claw.pressed.delete('grab')) return;
+          thumbed = performance.now();
+          wake();
+        });
+      button.addEventListener('contextmenu', (e) => handheld() && e.preventDefault());
       continue;
     }
     button.addEventListener('pointerdown', (e) => {
+      // The handheld's pad takes it from here.
+      if (handheld()) return;
       button.setPointerCapture(e.pointerId);
       press(key, true);
     });
@@ -203,6 +246,42 @@ export function mount(stage: HTMLElement) {
       wake();
     });
   }
+
+  // The handheld's pad: one thumb on it steers, by where it is from the middle, so it can roll
+  // from one way to the next or press two at once.
+  let pad: Way[] = [];
+  let thumb: number | null = null;
+  const lean = (to: Way[]) => {
+    for (const way of pad) if (!to.includes(way)) press(way, false);
+    for (const way of to) if (!held.has(way)) press(way, true);
+    pad = to;
+  };
+  const box = stage.querySelector<HTMLElement>('.keys')!;
+  const roll = (e: PointerEvent) => {
+    const [x, y] = at(e);
+    lean(ways(x - PAD.x, y - PAD.y));
+  };
+  box.addEventListener('pointerdown', (e) => {
+    if (!handheld() || e.button !== 0 || thumb !== null || e.target === label) return;
+    thumb = e.pointerId;
+    box.setPointerCapture(e.pointerId);
+    roll(e);
+  });
+  box.addEventListener('pointermove', (e) => e.pointerId === thumb && roll(e));
+  const lift = (e?: PointerEvent) => {
+    if (e && e.pointerId !== thumb) return;
+    thumb = null;
+    lean([]);
+  };
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) box.addEventListener(end, lift);
+  box.addEventListener('contextmenu', (e) => handheld() && e.preventDefault());
+  // Turning the phone round, or a window that grows past a phone: the other one, just as it was.
+  phone.addEventListener('change', () => {
+    lift();
+    claw.pressed.delete('grab');
+    dress();
+    paint();
+  });
 
   // No ring around the buttons until the keyboard is in use.
   stage.addEventListener('pointerdown', () => stage.setAttribute('data-mouse', ''), true);
@@ -219,11 +298,15 @@ export function mount(stage: HTMLElement) {
     const way = ARROWS[e.key];
     if (way) press(way, false);
   });
+  // Focus moving on lets go of the arrow keys, but not of the ways a thumb still holds on the pad.
   const release = () => {
-    for (const way of [...held]) press(way, false);
+    for (const way of [...held]) if (!pad.includes(way)) press(way, false);
   };
   stage.addEventListener('focusout', release);
-  addEventListener('blur', release);
+  addEventListener('blur', () => {
+    lift();
+    release();
+  });
 
   paint();
   stage.setAttribute('data-ready', '');

@@ -1,6 +1,7 @@
 ---
-import { KEYS } from '../arm/cabinet.ts';
+import { KEYS, type Box } from '../arm/cabinet.ts';
 import { HEIGHT, WIDTH } from '../arm/claw.ts';
+import { HANDHELD, PHONE, SIGN } from '../arm/handheld.ts';
 
 interface Props {
   /** Which prizes are in the machine, as positions in PRIZES. */
@@ -8,12 +9,17 @@ interface Props {
 }
 const { kinds } = Astro.props;
 const place = ({ x, w }: { x: number; w: number }) => `left:calc(${x} * var(--art));width:calc(${w} * var(--art))`;
+// Where the same key is on the handheld.
+const hold = ({ x, y, w, h }: Box) => `--hx:${x};--hy:${y};--hw:${w};--hh:${h}`;
 const ways = ['left', 'up', 'down', 'right'] as const;
 ---
 
 <div class="machine" role="group" aria-label="Claw machine with a robot arm" data-claw data-kinds={kinds.join(',')}>
   <div class="bench"></div>
-  <img draggable="false" src="/art/claw.png" width={WIDTH} height={HEIGHT} alt="Pixel drawing of a claw machine. Inside, a white robot arm is folded up next to a pile of plush toys." />
+  <picture>
+    <source media={PHONE} srcset="/art/console.png" width={WIDTH} height={HANDHELD.height} />
+    <img draggable="false" src="/art/claw.png" width={WIDTH} height={HEIGHT} alt="Pixel drawing of a claw machine. Inside, a white robot arm is folded up next to a pile of plush toys." />
+  </picture>
   <script is:inline>
     // Some toys are already out: do not flash the picture of a full machine.
     try {
@@ -21,15 +27,15 @@ const ways = ['left', 'up', 'down', 'right'] as const;
     } catch {}
   </script>
   <canvas width={WIDTH} height={HEIGHT} aria-hidden="true"></canvas>
-  <p class="sign" data-sign aria-live="polite">Drag a toy to the chute</p>
+  <p class="sign" data-sign aria-live="polite"><span class="cabinet">Drag a toy to the chute</span><span class="handheld" hidden>{SIGN}</span></p>
   <div class="keys">
-    {ways.map((way) => <button type="button" data-key={way} style={place(KEYS[way])} aria-label={`Move the claw ${way}`} />)}
-    <button type="button" data-key="grab" style={place(KEYS.grab)}>Grab</button>
+    {ways.map((way) => <button type="button" data-key={way} style={`${place(KEYS[way])};${hold(HANDHELD.keys[way])}`} aria-label={`Move the claw ${way}`} />)}
+    <button type="button" data-key="grab" style={`${place(KEYS.grab)};${hold(HANDHELD.keys.grab)}`}>Grab</button>
   </div>
   <button class="start" type="button">Motion is off. Play anyway</button>
 </div>
 
-<style define:vars={{ w: WIDTH, h: HEIGHT }}>
+<style define:vars={{ w: WIDTH, h: HEIGHT, tall: HANDHELD.height }}>
   .machine {
     --art: 1px;
     position: relative;
@@ -173,6 +179,87 @@ const ways = ['left', 'up', 'down', 'right'] as const;
   @media (min-width: 780px) and (min-height: 640px), (min-width: 76.875em) {
     .machine {
       --art: 2px;
+    }
+  }
+
+  /*
+   * On a phone held upright it is a handheld: the machine on its screen, a pad and a button for thumbs.
+   * The query is PHONE in handheld.ts.
+   */
+  @media (pointer: coarse) and (max-width: 479px) {
+    /* All of it fits on the screen at once, even in a short window. */
+    @supports (height: 100svh) {
+      .machine {
+        --art: min(1px, (100vw - 4px) / var(--w), (100svh - 48px) / var(--tall));
+      }
+    }
+    .machine {
+      height: calc(var(--tall) * var(--art) + 36px);
+    }
+    img,
+    canvas {
+      height: calc(var(--tall) * var(--art));
+    }
+    .bench {
+      top: calc(var(--tall) * var(--art));
+    }
+
+    /*
+     * The sign is on the base, where the cabinet has its keys. Its letters are printed on the machine,
+     * so in a narrow or zoomed-in window they shrink with it and still fit in two lines.
+     */
+    .sign,
+    .start {
+      top: calc(267 * var(--art));
+      left: calc(17 * var(--art));
+      right: auto;
+      width: calc(274 * var(--art));
+      height: calc(25 * var(--art));
+      font-size: min(13px, calc(13 * var(--art)));
+    }
+    .sign {
+      padding-inline: max(0px, (274 * var(--art) - 24ch) / 2);
+      line-height: calc(12.5 * var(--art));
+      text-align: center;
+      white-space: normal;
+    }
+    .sign .cabinet {
+      display: none;
+    }
+    .sign .handheld {
+      display: inline;
+    }
+
+    /* Only the pad and the button keep the page from scrolling. Anywhere on the pad steers. */
+    .keys {
+      touch-action: none;
+    }
+    .keys::before {
+      content: '';
+      position: absolute;
+      top: calc(326 * var(--art));
+      left: calc(18 * var(--art));
+      width: calc(132 * var(--art));
+      height: calc(132 * var(--art));
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+    .keys button {
+      top: calc(var(--hy) * var(--art));
+      left: calc(var(--hx) * var(--art)) !important;
+      width: calc(var(--hw) * var(--art)) !important;
+      height: calc(var(--hh) * var(--art));
+      padding: 0;
+    }
+    /* The button says what it does to a screen reader. The claw drawn on it says it to the eye. */
+    .keys button[data-key='grab'] {
+      height: calc(var(--hh) * var(--art));
+      border-radius: 50%;
+      color: transparent;
+      touch-action: none;
+    }
+    .keys button[data-key='grab']::after {
+      inset: 0;
     }
   }
 </style>

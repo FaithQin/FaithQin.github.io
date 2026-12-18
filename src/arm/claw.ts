@@ -4,13 +4,12 @@
 // Distances are millimetres, z up, with the arm's base at zero.
 import { MotorJoint, Polygon, RevoluteJoint, RopeJoint, Settings, Vec2, World, type Body } from 'planck';
 import { Grid } from '../pixel/grid.ts';
-import { backdrop, front, KEYS, walls, type Key } from './cabinet.ts';
+import { backdrop, CABINET, HEIGHT, KEYS, walls, WIDTH, type Key, type Shell } from './cabinet.ts';
 import { PRIZES } from './prizes.ts';
 import { drawArm, GRIP, HINGE, JAW_SHUT, joints, REACH, REST, SHOULDER, solve, TIP, wristPose, type Pose } from './so101.ts';
 import { drawToy, TOYS } from './toys.ts';
 
-export const WIDTH = 370;
-export const HEIGHT = 305;
+export { HEIGHT, WIDTH };
 export const VIEW = { x: 58, y: 214, scale: 0.68 };
 
 type Point = [number, number];
@@ -166,10 +165,16 @@ export class Claw {
   private readonly kinds: number[];
   private readonly back = backdrop(WIDTH, HEIGHT);
   private readonly walls = walls();
-  private readonly face = front(WIDTH, HEIGHT);
+  /** What is drawn around the glass, and the picture of it. */
+  private shell = CABINET;
+  private face = CABINET.front();
 
-  /** kinds: which prizes may appear, and won: which of them are already out, as positions in PRIZES. */
-  constructor(kinds = PRIZES.map((_, i) => i), won: number[] = []) {
+  /**
+   * kinds: which prizes may appear, and won: which of them are already out, as positions in PRIZES.
+   * shell: the cabinet, or the handheld it turns into on phones.
+   */
+  constructor(kinds = PRIZES.map((_, i) => i), won: number[] = [], shell: Shell = CABINET) {
+    this.dress(shell);
     const solid = (points: Point[], friction = 0.4) =>
       this.ground.createFixture({ shape: new Polygon(points.map(([x, z]) => new Vec2(x * M, z * M))), friction });
     const box = (x0: number, z0: number, x1: number, z1: number) => solid([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
@@ -235,6 +240,13 @@ export class Claw {
     const left = this.kinds.filter((kind) => !won.includes(kind));
     left.forEach((kind, i) => this.add(kind, 238 + (i % 4) * 37 + (Math.floor(i / 4) % 2) * 9, -36 + Math.floor(i / 4) * 42 + (i % 4) * 3));
     for (let i = 0; i < 400; i++) this.world.step(1 / 120, 8, 4);
+  }
+
+  /** Draw it as the cabinet or as the handheld. Everything inside stays as it is. */
+  dress(shell: Shell) {
+    if (shell === this.shell) return;
+    this.shell = shell;
+    this.face = shell.front();
   }
 
   /** Nothing left to win. */
@@ -867,6 +879,8 @@ export class Claw {
 
   draw(g: Grid) {
     g.px.set(this.back.px);
+    // The handheld is taller than the machine.
+    g.px.fill(0, this.back.px.length);
     this.arrow(g);
     const put = (toy: Toy) => {
       const [x, z] = this.where(toy);
@@ -882,7 +896,7 @@ export class Claw {
     drawArm(g, VIEW, this.pose);
     for (const { x, z, t, stars } of this.poofs) sparkle(g, VIEW.x + x * VIEW.scale, VIEW.y - z * VIEW.scale, t, !stars);
     g.stamp(this.face, 0, 0);
-    this.lights(g);
+    this.shell.trim(g, { pressed: this.pressed, closed: this.want, party: this.party });
     if (this.prize !== null) {
       const hop = this.party > 1.6 ? Math.sin(((2.2 - this.party) / 0.6) * Math.PI) * 5 : 0;
       drawToy(g, TOYS[PRIZES[this.prize].toy], KEYS.door.x + KEYS.door.w / 2, KEYS.door.y + KEYS.door.h - 17 - hop, 0);
@@ -894,33 +908,6 @@ export class Claw {
     const lit = this.holding && Math.floor(this.clock / 0.3) % 2 === 0;
     for (let i = 0; i < 7; i++) g.rect(335 + i, 156 + i, 13 - i * 2, 1, lit ? 'r' : 'y');
     g.rect(339, 148, 5, 8, lit ? 'r' : 'y');
-  }
-
-  private lights(g: Grid) {
-    const beat = Math.floor((2.2 - this.party) / 0.14);
-    for (let i = 0; i < 22; i++) {
-      const x = 15 + i * 16;
-      const on = this.party > 0 ? (i + beat) % 3 === 0 : i % 2 === 0;
-      g.rect(x, 3, 3, 3, on ? 'Y' : 'o').set(x, 3, on ? 'W' : 'y');
-    }
-    for (const key of ['left', 'up', 'down', 'right', 'grab'] as const) {
-      const { x, y, w, h } = KEYS[key];
-      const down = this.pressed.has(key) || (key === 'grab' && this.want) ? 2 : 0;
-      const [face, light, dark] = key === 'grab' ? ['y', 'Y', 'o'] : ['p', 'W', 'm'];
-      g.rect(x + 1, y, w - 2, h, 'k').rect(x, y + 1, w, h - 2, 'k');
-      g.rect(x + 1, y + 1, w - 2, h - 2, dark).rect(x + 1, y + 1 + down, w - 2, h - 5, face).rect(x + 1, y + 1 + down, w - 2, 1, light);
-      if (down) g.rect(x + 1, y + 1, w - 2, down, 'k');
-      if (key === 'grab') continue;
-      const cx = x + Math.floor(w / 2);
-      const cy = y + 12 + down;
-      for (let i = 0; i < 6; i++) {
-        const n = i * 2 + 1;
-        if (key === 'left') g.rect(cx - 3 + i, cy - i, 1, n, 'k');
-        if (key === 'right') g.rect(cx + 2 - i, cy - i, 1, n, 'k');
-        if (key === 'up') g.rect(cx - i, cy - 3 + i, n, 1, 'k');
-        if (key === 'down') g.rect(cx - i, cy + 2 - i, n, 1, 'k');
-      }
-    }
   }
 }
 

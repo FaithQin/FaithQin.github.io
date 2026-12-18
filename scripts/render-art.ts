@@ -1,6 +1,7 @@
 // Draws the still images in public/. Run with `npm run art` after changing a sprite or the arm.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Claw, HEIGHT, WIDTH } from '../src/arm/claw.ts';
+import { HANDHELD } from '../src/arm/handheld.ts';
 import { FRAMES, friends, SIZE } from '../src/pixel/friends.ts';
 import { Grid } from '../src/pixel/grid.ts';
 import { badges, bench, desk, how } from '../src/pixel/scenes.ts';
@@ -14,6 +15,10 @@ mkdirSync(new URL('art/', out), { recursive: true });
 const machine = new Grid(WIDTH, HEIGHT);
 new Claw().draw(machine);
 save('art/claw.png', machine);
+// The same on a phone, as a handheld.
+const handheld = new Grid(WIDTH, HANDHELD.height);
+new Claw(undefined, [], HANDHELD).draw(handheld);
+save('art/console.png', handheld);
 
 // Footer: every frame of the wave, side by side.
 const strip = new Grid(SIZE.w * FRAMES, SIZE.h);

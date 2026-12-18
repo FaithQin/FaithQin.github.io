@@ -7,7 +7,7 @@ import type { Thing, Tray } from './types.ts';
 import { HEIGHT, LIP, World } from './world.ts';
 import { once } from '../track.ts';
 
-const FINGER = 6; // how close a fingertip has to land, in art pixels
+export const FINGER = 6; // how close a fingertip has to land, in art pixels
 const BESIDE = 32; // the robot stands this far to the right of my left edge
 const PLANTS = ['pine', 'bamboo', 'plum'];
 const POTS = ['teapot', 'pitcher'];
@@ -25,6 +25,11 @@ export function mount(table: HTMLElement) {
   const ctx = canvas.getContext('2d')!;
   const px = parseFloat(getComputedStyle(table).getPropertyValue('--px')) || 2;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // On a touch screen a finger on something never scrolls the page, not even when it lands while the page is still gliding from a swipe.
+  // Then the browser doesn't ask the page first, so these boxes over everything you can pick up tell it beforehand. Anywhere else on the
+  // table the page scrolls.
+  const grips = navigator.maxTouchPoints > 0 ? scene.appendChild(document.createElement('div')) : null;
+  let gripped = '';
 
   let world: World;
   let shown = '';
@@ -75,6 +80,7 @@ export function mount(table: HTMLElement) {
     canvas.width = width;
     canvas.height = HEIGHT;
     canvas.style.cssText = `left:${shift}px;bottom:calc(${20 - LIP} * var(--px));width:${width * px}px;height:${HEIGHT * px}px`;
+    if (grips) grips.style.cssText = `${canvas.style.cssText};position:absolute;pointer-events:none`;
     grid = new Grid(width, HEIGHT);
     image = ctx.createImageData(width, HEIGHT);
     pixels = new Uint32Array(image.data.buffer);
@@ -91,6 +97,20 @@ export function mount(table: HTMLElement) {
       pixels[i] = INK[(before[i] = grid.px[i])];
     }
     if (!same) ctx.putImageData(image, 0, 0);
+    grip();
+  };
+
+  const grip = () => {
+    if (!grips) return;
+    const boxes = world.grips(FINGER);
+    if (boxes.join() === gripped) return;
+    gripped = boxes.join();
+    while (grips.children.length > boxes.length) grips.lastElementChild!.remove();
+    while (grips.children.length < boxes.length) grips.appendChild(document.createElement('div'));
+    boxes.forEach(([x, y, w, h], i) => {
+      const box = grips.children[i] as HTMLElement;
+      box.style.cssText = `position:absolute;pointer-events:auto;touch-action:none;left:${x * px}px;top:${y * px}px;width:${w * px}px;height:${h * px}px`;
+    });
   };
 
   let last = 0;
@@ -154,7 +174,8 @@ export function mount(table: HTMLElement) {
     hover(e);
   });
   const end = (e: PointerEvent) => {
-    if (e.pointerId !== mine) return;
+    // The box under a finger loses the pointer when the table takes it. That is not letting go.
+    if (e.pointerId !== mine || (e.type === 'lostpointercapture' && e.target !== scene)) return;
     mine = null;
     try {
       count(e);

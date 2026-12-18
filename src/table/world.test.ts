@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Grid } from '../pixel/grid.ts';
+import { FINGER } from './mount.ts';
+import { bot, faith } from './pals.ts';
+import { plant } from './plants.ts';
+import { teaSet } from './tea.ts';
 import type { Thing } from './types.ts';
 import { soon } from './testing.ts';
 import { FLOOR, HEIGHT, World } from './world.ts';
@@ -84,6 +88,80 @@ test('the nearest thing wins for a finger, and the front one when they overlap',
   assert.equal(w.at(27, FLOOR - 3, 6)!.thing, a.thing);
   assert.equal(w.at(32, FLOOR - 3)!.thing, c.thing);
   assert.equal(w.at(80, FLOOR - 3, 6), null);
+});
+
+test('a finger can grab a box around what is drawn, as far as a finger reaches, but never past the picture', () => {
+  const a = block('a', 20);
+  const edge = block('edge', 2);
+  // Only the middle of this one is drawn
+  const dot = block('dot', 60, { sprite: () => ({ grid: new Grid(10, 10).rect(4, 4, 2, 2, 'k'), dx: 0, dy: -10 }) });
+  const w = new World({ width: 200, things: [a.thing, edge.thing, dot.thing] });
+  assert.deepEqual(w.grips(6), [
+    [14, FLOOR - 14, 18, HEIGHT - FLOOR + 14],
+    [0, FLOOR - 14, 14, HEIGHT - FLOOR + 14],
+    [58, FLOOR - 12, 14, 14],
+  ]);
+  assert.deepEqual(w.grips()[0], [20, FLOOR - 8, 6, 8]);
+  // Not what is in the claw already, nor what is hidden
+  w.press(22, FLOOR - 4);
+  w.move(100, 40);
+  edge.thing.hidden = true;
+  assert.deepEqual(w.grips(6), [[58, FLOOR - 12, 14, 14]]);
+});
+
+test('on the phone table, wherever a finger picks something up, the page knows not to scroll there', () => {
+  // The table at 390 px wide, as the page lays it out: the little tray, the plum, and me with the robot.
+  const lay = () => {
+    const set = teaSet(true, 12);
+    const me = faith(113);
+    const w = new World({ width: 195, things: [...set.things, plant('plum', 62), bot(145), me], tray: set.tray, seed: 5 });
+    w.watched = true;
+    return { w, me, cup: set.things.find((t) => t.kind === 'cup')!, pot: set.things.find((t) => t.kind === 'teapot')! };
+  };
+  const check = (w: World, when: string) => {
+    const boxes = w.grips(FINGER);
+    const inside = (x: number, y: number) => boxes.some(([l, t, bw, bh]) => x >= l && x < l + bw && y >= t && y < t + bh);
+    let pressed = 0;
+    for (let y = 0; y < HEIGHT; y++)
+      for (let x = 0; x < w.width; x++) {
+        if (!w.press(x + 0.5, y + 0.5, FINGER)) continue;
+        w.release(false);
+        pressed++;
+        assert.ok(inside(x, y), `${when}: a press at ${x},${y} picks something up outside every box`);
+      }
+    assert.ok(pressed > 500, when);
+  };
+  const run = (w: World, ms: number) => {
+    for (let t = 0; t < ms; t += 16) w.step(0.016);
+  };
+  // Standing still, and later, when the robot and I have moved about
+  for (const ms of [0, 3000, 9000]) {
+    const { w } = lay();
+    run(w, ms);
+    check(w, `after ${ms} ms`);
+  }
+  // The pot pouring, with its tea in the air
+  {
+    const { w, pot, cup } = lay();
+    w.press(pot.x + 7, pot.y - 10, FINGER);
+    w.move(cup.x - 4, cup.y - 30);
+    run(w, 700);
+    w.release();
+    check(w, 'after pouring');
+  }
+  // A full cup in my hands
+  {
+    const { w, me, cup } = lay();
+    for (let i = 0; i < 2; i++) w.act('teapot');
+    run(w, 400);
+    w.press(cup.x + 3, cup.y - 3, FINGER);
+    w.move(me.x + 20, cup.y - 4);
+    w.move(me.x + 20, FLOOR - 30);
+    w.release();
+    run(w, 300);
+    assert.ok(w.holder(cup), 'I took the cup');
+    check(w, 'with a cup in my hands');
+  }
 });
 
 test('picking something up stops what it was doing', () => {

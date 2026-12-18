@@ -324,6 +324,28 @@ export class World {
     return best;
   }
 
+  /**
+   * Boxes around everything a press with this much reach could pick up right now, as left, top, width and height, inside the picture.
+   * Wherever a press lands on something, it is in one of them.
+   */
+  grips(reach = 0): [number, number, number, number][] {
+    const boxes: [number, number, number, number][] = [];
+    for (const thing of this.things) {
+      if (thing.hidden || thing.held || this.flying.has(thing) || this.throws.has(thing)) continue;
+      const { grid, dx, dy } = thing.sprite(this);
+      let [left, top, right, bottom] = [grid.w, grid.h, -1, -1];
+      for (let j = 0; j < grid.h; j++)
+        for (let i = 0; i < grid.w; i++)
+          if (grid.get(i, j)) [left, top, right, bottom] = [Math.min(left, i), Math.min(top, j), Math.max(right, i), Math.max(bottom, j)];
+      if (right < 0) continue;
+      const [x, y] = [Math.round(thing.x) + dx, Math.round(thing.y) + dy];
+      const [from, to] = [Math.max(0, x + left - reach), Math.min(this.width, x + right + 1 + reach)];
+      const [up, down] = [Math.max(0, y + top - reach), Math.min(HEIGHT, y + bottom + 1 + reach)];
+      if (to > from && down > up) boxes.push([from, up, to - from, down - up]);
+    }
+    return boxes;
+  }
+
   get holding(): Thing | null {
     return this.grab?.thing.held ? this.grab.thing : null;
   }

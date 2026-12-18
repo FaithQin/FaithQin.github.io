@@ -7,7 +7,7 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "art": "node scripts/render-art.ts",
-    "test": "node --test src/table/*.test.ts"
+    "test": "node --test src/table/*.test.ts src/arm/*.test.ts"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
