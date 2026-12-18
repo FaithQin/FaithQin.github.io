@@ -21,6 +21,7 @@ const image = new URL('/link-preview.png', Astro.site);
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -38,7 +39,7 @@ const image = new URL('/link-preview.png', Astro.site);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Faith Qin. A pixel drawing of a claw machine with a white robot arm inside, over a pile of plush toys." />
     <meta name="twitter:card" content="summary_large_image" />
-    {UMAMI_ID && import.meta.env.PROD && <script is:inline async src="https://cloud.umami.is/script.js" data-website-id={UMAMI_ID} data-domains={Astro.site?.hostname} />}
+    {UMAMI_ID && import.meta.env.PROD && <script is:inline async src="https://cloud.umami.is/script.js" data-website-id={UMAMI_ID} data-domains={Astro.site?.hostname} data-exclude-search="true" />}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
