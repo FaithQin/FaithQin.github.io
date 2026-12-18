@@ -12,7 +12,7 @@ import { drawToy, TOYS } from './toys.ts';
 export { HEIGHT, WIDTH };
 export const VIEW = { x: 58, y: 214, scale: 0.68 };
 
-type Point = [number, number];
+export type Point = [number, number];
 
 // From left to right: a shelf the arm stands on, a low wall, the toys, another wall, the chute.
 export const BIN = { left: 196, right: 388, floor: -62 };
@@ -25,10 +25,10 @@ export const SLOPES: Point[][] = [
 ];
 const SIZE = 0.75; // toys in the bin are a little smaller than on the shelf, so there is room to dig
 
-const REACH_X = [206, 400] as const; // past the glass on the left, so it is the glass that stops the hand
-const REACH_Z = [-46, 104] as const;
-const START = { x: 246, z: 102 }; // where the hand goes when it wakes up
-const OPEN = 0.6;
+export const REACH_X = [206, 400] as const; // past the glass on the left, so it is the glass that stops the hand
+export const REACH_Z = [-46, 104] as const;
+export const START = { x: 246, z: 102 }; // where the hand goes when it wakes up
+export const OPEN = 0.6;
 const WIDEST = 1.05;
 const DOWN = -Math.PI / 2;
 const TILT = 0.42; // how far, in radians
@@ -39,20 +39,20 @@ const PALM: Point[][] = [
   [[97, -34], [106, -34], [158, -14.5], [164, -9], [161, -4], [97, -5]],
 ];
 const JAW: Point[][] = [[[-8, -5], [0, -11], [24, -13], [72, -16], [81, -14], [80, -8], [60, 2], [0, 9]]];
-const TOP = 292; // where toys drop from, just out of sight behind the top of the glass
-const PATIENCE = 1.5; // seconds a toy waits for the hand to move out from under it
+export const TOP = 292; // where toys drop from, just out of sight behind the top of the glass
+export const PATIENCE = 1.5; // seconds a toy waits for the hand to move out from under it
 const CATCH = 25; // how far from the middle of a toy you can be and still get it
 
 // The physics engine likes things about a metre across, so one of its metres is 20 mm here.
-const M = 1 / 20;
-const STEP = 1 / 240;
-const GRAVITY = 2600;
-const PUSH = 8000; // the most the arm can push or pull
-const NUDGE = 2500; // the same while nobody is pressing, so a passing hand does not heave the pile over the glass
-const PINCH = 14000;
+export const M = 1 / 20;
+export const STEP = 1 / 240;
+export const GRAVITY = 2600;
+export const PUSH = 8000; // the most the arm can push or pull
+export const NUDGE = 2500; // the same while nobody is pressing, so a passing hand does not heave the pile over the glass
+export const PINCH = 14000;
 const FASTEST = 900; // mm a second, for toys that get knocked about
 const DIZZY = 11; // the fastest a toy turns, in radians a second
-const LIFT = 360; // the fastest the arm lifts. Soft toys do not hop much faster than that either.
+export const LIFT = 360; // the fastest the arm lifts. Soft toys do not hop much faster than that either.
 
 
 // No bounce from small knocks, and toys slower than this count as lying still.
@@ -60,19 +60,19 @@ Settings.velocityThreshold = 8;
 Settings.linearSleepTolerance = 0.2;
 Settings.angularSleepTolerance = 0.12;
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 export type Phase = 'parked' | 'waking' | 'live' | 'parking';
 /** A burst of stars where a toy vanished, or where it comes back. */
 type Poof = { x: number; z: number; t: number; /** Stars only, without the puff. */ stars?: boolean };
-type Toy = { kind: number; body: Body; /** On its way down the chute. */ gone: boolean; slow: number; /** Seconds until it drops back in, after landing outside the glass. */ away: number; /** Where it will drop from. */ at: number; /** Seconds in which it is still falling in by itself, so it cannot win itself. */ fresh: number };
+export type Toy = { kind: number; body: Body; /** On its way down the chute. */ gone: boolean; slow: number; /** Seconds until it drops back in, after landing outside the glass. */ away: number; /** Where it will drop from. */ at: number; /** Seconds in which it is still falling in by itself, so it cannot win itself. */ fresh: number };
 
 /**
  * The arm's pose with the hand at (x, z): straight down if it can, leaning outward if it must.
  * Next to the left glass it tilts the other way, so the back of the fixed finger lies flat against it.
  */
-function posture(x: number, z: number) {
+export function posture(x: number, z: number) {
   let lean = -TILT * ease(clamp((BIN.left + 52 - x) / 30, 0, 1));
   let pose = solve(x, z, DOWN + lean);
   while (lean < 1.15 && pose.strain > 1) {
@@ -108,7 +108,7 @@ function unfold(t: number): Pose {
   return { ...wristPose([x, z], hand), jaw: JAW_SHUT + (OPEN - JAW_SHUT) * ease(clamp(t * 4 - 3, 0, 1)) };
 }
 
-const turn = ([x, y]: Point, a: number): Point => [
+export const turn = ([x, y]: readonly [number, number], a: number): Point => [
   x * Math.cos(a) - y * Math.sin(a),
   x * Math.sin(a) + y * Math.cos(a),
 ];
@@ -127,47 +127,47 @@ export class Claw {
   pressed = new Set<Key>();
 
   readonly world = new World({ gravity: new Vec2(0, -GRAVITY * M), allowSleep: true });
-  private readonly ground = this.world.createBody();
+  protected readonly ground = this.world.createBody();
 
   /** Where the player wants the hand, and where it is being sent right now. */
-  private target = { ...START };
-  private cart = { ...START };
-  private want = false;
-  private shut = false;
+  protected target = { ...START };
+  protected cart = { ...START };
+  protected want = false;
+  protected shut = false;
   /** The toy the player pressed on: get that one first, then follow the pointer. */
-  private aim: { toy: Toy; for: number } | null = null;
+  protected aim: { toy: Toy; for: number } | null = null;
   /** The player has let go already. Open the hand as soon as it gets there. */
-  private drop = 0;
-  private readonly palm: Body;
-  private readonly jaw: Body;
-  private readonly drive: MotorJoint;
-  private readonly hinge: RevoluteJoint;
+  protected drop = 0;
+  protected readonly palm: Body;
+  protected readonly jaw: Body;
+  protected readonly drive: MotorJoint;
+  protected readonly hinge: RevoluteJoint;
   /** The toy the fingers are closing on, then holding. at is where it sits in the hand. */
-  private mark: { toy: Toy; at: Point; jaw: number; for: number } | null = null;
-  private joint: MotorJoint | null = null;
-  private stuck = 0;
+  protected mark: { toy: Toy; at: Point; jaw: number; for: number } | null = null;
+  protected joint: MotorJoint | null = null;
+  protected stuck = 0;
   /** How long the toy has been held outside the fingers, and how often it was picked up again for that. */
-  private askew = 0;
-  private again = 0;
+  protected askew = 0;
+  protected again = 0;
   /** Seconds left of putting the toys back. */
-  private restock = 0;
+  protected restock = 0;
   /** The ones still to drop, and how long until the next. */
-  private queue: number[] = [];
-  private next = 0;
-  private poofs: Poof[] = [];
+  protected queue: number[] = [];
+  protected next = 0;
+  protected poofs: Poof[] = [];
 
-  private clock = 0;
-  private spare = 0;
-  private calm = 0;
-  private party = 0;
+  protected clock = 0;
+  protected spare = 0;
+  protected calm = 0;
+  protected party = 0;
   /** How far the arm has unfolded: 0 is parked, 1 is at work. */
-  private out = 0;
-  private readonly kinds: number[];
-  private readonly back = backdrop(WIDTH, HEIGHT);
-  private readonly walls = walls();
+  protected out = 0;
+  protected readonly kinds: number[];
+  protected readonly back = backdrop(WIDTH, HEIGHT);
+  protected readonly walls = walls();
   /** What is drawn around the glass, and the picture of it. */
-  private shell = CABINET;
-  private face = CABINET.front();
+  protected shell = CABINET;
+  protected face = CABINET.front();
 
   /**
    * kinds: which prizes may appear, and won: which of them are already out, as positions in PRIZES.
@@ -265,7 +265,7 @@ export class Claw {
     this.calm = 0;
   }
 
-  private refilling() {
+  protected refilling() {
     if (this.queue.length === 0) {
       // Give them a moment to land before the arm may come back.
       this.restock = Math.max(0, this.restock - STEP);
@@ -283,7 +283,7 @@ export class Claw {
     this.tumble(this.add(kind, at, TOP));
   }
 
-  private add(kind: number, x: number, z: number) {
+  protected add(kind: number, x: number, z: number) {
     const body = this.world.createBody({
       type: 'dynamic',
       position: new Vec2(x * M, z * M),
@@ -324,13 +324,13 @@ export class Claw {
     return [VIEW.x + x * VIEW.scale, VIEW.y - z * VIEW.scale];
   }
 
-  private where({ body }: Toy): Point {
+  protected where({ body }: Toy): Point {
     const p = body.getPosition();
     return [p.x / M, p.y / M];
   }
 
   /** The toy under a point of the picture, if any. */
-  private nearest(x: number, y: number, slack: number) {
+  protected nearest(x: number, y: number, slack: number) {
     let best: Toy | null = null;
     let near = 14 + slack;
     for (const toy of this.toys) {
@@ -409,7 +409,7 @@ export class Claw {
   }
 
   /** Let the hand touch things, or take it out of the physics while the arm folds up. */
-  private solid(on: boolean) {
+  protected solid(on: boolean) {
     if (on) {
       const { wrist, hinge } = joints(this.pose);
       this.palm.setTransform(new Vec2(wrist[0] * M, wrist[1] * M), this.pose.hand);
@@ -441,7 +441,7 @@ export class Claw {
     this.party = Math.max(0, this.party - dt);
   }
 
-  private tick() {
+  protected tick() {
     this.clock += STEP;
     if (this.restock > 0) this.refilling();
     if (this.phase === 'waking') {
@@ -488,7 +488,7 @@ export class Claw {
     this.calm = there && still && hand ? this.calm + STEP : 0;
   }
 
-  private steer() {
+  protected steer() {
     const { grip } = joints(this.pose);
     if (this.aim && (this.mark || this.aim.toy.gone || this.aim.toy.away > 0)) this.aim = null;
     let { x, z } = this.target;
@@ -584,7 +584,7 @@ export class Claw {
   }
 
   /** The way past a wall is over it, in either direction. */
-  private over(x: number, z: number, grip: Point, goal: Point): Point {
+  protected over(x: number, z: number, grip: Point, goal: Point): Point {
     const { wrist } = joints(this.pose);
     const finger = turn([160, -10], this.pose.hand);
     const [fx, fz] = [wrist[0] + finger[0], wrist[1] + finger[1]];
@@ -628,7 +628,7 @@ export class Claw {
    * Plush gives way. Toys in front of a pushing finger ride up over their neighbours, and one
    * right under a fingertip slips off to the side, so the pile flows around the hand.
    */
-  private part(bx: number, bz: number) {
+  protected part(bx: number, bz: number) {
     const { wrist, hinge } = joints(this.pose);
     const tips = [
       turn([158, -10], this.pose.hand).map((v, i) => v + wrist[i]),
@@ -656,7 +656,7 @@ export class Claw {
   }
 
   /** Pick the toy between the fingers, and work out how far the jaw has to close on it. */
-  private close(not: Toy | null = null) {
+  protected close(not: Toy | null = null) {
     this.shut = true;
     let best = CATCH;
     let toy: Toy | null = null;
@@ -688,7 +688,7 @@ export class Claw {
   }
 
   /** Where a toy sits between the fingers the way it is turned now, and how far the jaw closes on it. */
-  private seat(toy: Toy, deep: number): { at: Point; jaw: number } {
+  protected seat(toy: Toy, deep: number): { at: Point; jaw: number } {
     const corners = this.corners(toy, toy.body.getAngle() - this.pose.hand);
     // Resting against the fixed finger, a little above the tips, and clear of the palm.
     const low = Math.max(...corners.map(([u]) => u));
@@ -702,21 +702,21 @@ export class Claw {
   }
 
   /** Is this toy well inside the open hand? */
-  private inside({ body }: Toy) {
+  protected inside({ body }: Toy) {
     const p = this.palm.getLocalPoint(body.getPosition());
     const [u, v] = [p.x / M, p.y / M];
     return u > 95 && u < 154 && v > -2 && v < 42;
   }
 
   /** A toy's corners around its middle, turned to the given angle. */
-  private corners({ kind }: Pick<Toy, 'kind'>, angle: number): Point[] {
+  protected corners({ kind }: Pick<Toy, 'kind'>, angle: number): Point[] {
     return TOYS[PRIZES[kind].toy].solid.flatMap((part) =>
       part.map(([u, v]): Point => turn([(u * SIZE) / VIEW.scale, (-v * SIZE) / VIEW.scale], angle)),
     );
   }
 
   /** Where to send the hand so the marked toy ends up where it belongs between the fingers. */
-  private align(grip: Point): Point {
+  protected align(grip: Point): Point {
     const { toy, at } = this.mark!;
     const [x, z] = this.where(toy);
     const { hand } = posture(this.cart.x, this.cart.z);
@@ -735,13 +735,13 @@ export class Claw {
   }
 
   /** How far the held toy is from where it belongs in the hand. */
-  private loose() {
+  protected loose() {
     const { toy, at } = this.mark!;
     const p = this.palm.getLocalPoint(toy.body.getPosition());
     return Math.hypot(p.x / M - at[0], p.y / M - at[1]);
   }
 
-  private hold() {
+  protected hold() {
     const { toy } = this.mark!;
     // It may have turned since the fingers started closing.
     const { at, jaw } = this.seat(toy, this.mark!.at[0]);
@@ -755,7 +755,7 @@ export class Claw {
     this.message = 'Got it! Now the chute';
   }
 
-  private letGo() {
+  protected letGo() {
     if (this.joint) this.world.destroyJoint(this.joint);
     this.joint = null;
     this.mark = null;
@@ -763,18 +763,18 @@ export class Claw {
   }
 
   /** How far a toy reaches from its middle. */
-  private radius(kind: number) {
+  protected radius(kind: number) {
     return Math.max(...this.corners({ kind }, 0).map(([u, v]) => Math.hypot(u, v)));
   }
 
   /** Anywhere between the two walls, all spots alike. */
-  private spot(kind: number) {
+  protected spot(kind: number) {
     const r = this.radius(kind) + 2;
     return BIN.left + r + Math.random() * (BIN.right - BIN.left - 2 * r);
   }
 
   /** Can a toy fall from here? Not into another one, and only onto the hand if it would roll off inside the bin. */
-  private clear(kind: number, x: number) {
+  protected clear(kind: number, x: number) {
     const r = this.radius(kind);
     for (const toy of this.toys) {
       if (toy.away > 0) continue;
@@ -795,7 +795,7 @@ export class Claw {
   }
 
   /** Let go of a toy at the top, with a little spin. */
-  private tumble(toy: Toy) {
+  protected tumble(toy: Toy) {
     toy.slow = 0;
     toy.fresh = 3;
     toy.body.setTransform(new Vec2(toy.at * M, TOP * M), (Math.random() - 0.5) * 2);
@@ -806,7 +806,7 @@ export class Claw {
   }
 
   /** A toy that lands outside the glass goes up in sparkles and drops back in from above. */
-  private rescue(toy: Toy, x: number, z: number) {
+  protected rescue(toy: Toy, x: number, z: number) {
     if (toy.away > 0) {
       toy.away -= STEP;
       if (toy.away > 0) return true;
@@ -828,7 +828,7 @@ export class Claw {
     return true;
   }
 
-  private putBack(toy: Toy, x: number, z: number) {
+  protected putBack(toy: Toy, x: number, z: number) {
     this.poofs.push({ x, z, t: 0 });
     toy.body.setActive(false);
     toy.at = this.spot(toy.kind);
@@ -838,7 +838,7 @@ export class Claw {
   }
 
   /** Toys that fall down the chute come out of the door, and stay out. */
-  private collect() {
+  protected collect() {
     for (const toy of [...this.toys]) {
       const [x, z] = this.where(toy);
       if (this.mark?.toy === toy) {
@@ -896,7 +896,7 @@ export class Claw {
     drawArm(g, VIEW, this.pose);
     for (const { x, z, t, stars } of this.poofs) sparkle(g, VIEW.x + x * VIEW.scale, VIEW.y - z * VIEW.scale, t, !stars);
     g.stamp(this.face, 0, 0);
-    this.shell.trim(g, { pressed: this.pressed, closed: this.want, party: this.party });
+    this.shell.trim(g, { pressed: this.pressed, closed: this.want, party: this.party, empty: this.empty });
     if (this.prize !== null) {
       const hop = this.party > 1.6 ? Math.sin(((2.2 - this.party) / 0.6) * Math.PI) * 5 : 0;
       drawToy(g, TOYS[PRIZES[this.prize].toy], KEYS.door.x + KEYS.door.w / 2, KEYS.door.y + KEYS.door.h - 17 - hop, 0);
@@ -904,7 +904,7 @@ export class Claw {
   }
 
   /** The arrow over the chute blinks while you are holding something. */
-  private arrow(g: Grid) {
+  protected arrow(g: Grid) {
     const lit = this.holding && Math.floor(this.clock / 0.3) % 2 === 0;
     for (let i = 0; i < 7; i++) g.rect(335 + i, 156 + i, 13 - i * 2, 1, lit ? 'r' : 'y');
     g.rect(339, 148, 5, 8, lit ? 'r' : 'y');
@@ -925,7 +925,7 @@ function sparkle(g: Grid, x: number, y: number, t: number, puff: boolean) {
 }
 
 /** The tip of the moving jaw, if it were open this far. */
-function jawTip(pose: Pose, jaw: number): Point {
+export function jawTip(pose: Pose, jaw: number): Point {
   const { hinge } = joints(pose);
   const tip = turn([82, -10], pose.hand + jaw);
   return [hinge[0] + tip[0], hinge[1] + tip[1]];

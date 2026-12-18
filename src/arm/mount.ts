@@ -2,6 +2,7 @@ import { Grid } from '../pixel/grid.ts';
 import { RGB } from '../pixel/palette.ts';
 import { CABINET, type Key } from './cabinet.ts';
 import { Claw, WIDTH } from './claw.ts';
+import { PadClaw } from './pad.ts';
 import { HANDHELD, PAD, PHONE, SIGN, ways } from './handheld.ts';
 import { PRIZES } from './prizes.ts';
 import { load } from './progress.ts';
@@ -37,16 +38,15 @@ export function mount(stage: HTMLElement) {
 
   // Pick up where the visitor left off.
   const kinds = stage.dataset.kinds!.split(',').map(Number);
-  const won = load().won.map((name) => PRIZES.findIndex(({ toy }) => toy === name)).filter((kind) => kinds.includes(kind));
-  const claw = new Claw(kinds, won, shell);
+  const won = () => load().won.map((name) => PRIZES.findIndex(({ toy }) => toy === name)).filter((kind) => kinds.includes(kind));
+  const deal = () => new (handheld() ? PadClaw : Claw)(kinds, won(), shell);
+  let claw = deal();
   if (claw.empty) sign.textContent = 'You got everything!';
-  else if (won.length) sign.textContent = `Welcome back! ${claw.toys.length} to go`;
+  else if (won().length) sign.textContent = `Welcome back! ${claw.toys.length} to go`;
   let grid: Grid;
   let image: ImageData;
   let pixels: Uint32Array;
   const dress = () => {
-    shell = phone.matches ? HANDHELD : CABINET;
-    claw.dress(shell);
     canvas.height = shell.height;
     grid = new Grid(WIDTH, shell.height);
     image = ctx.createImageData(WIDTH, shell.height);
@@ -275,10 +275,11 @@ export function mount(stage: HTMLElement) {
   };
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) box.addEventListener(end, lift);
   box.addEventListener('contextmenu', (e) => handheld() && e.preventDefault());
-  // Turning the phone round, or a window that grows past a phone: the other one, just as it was.
+  // Turning the phone round, or a window that grows past a phone: the other one, with the toys that are left.
   phone.addEventListener('change', () => {
     lift();
-    claw.pressed.delete('grab');
+    shell = phone.matches ? HANDHELD : CABINET;
+    claw = deal();
     dress();
     paint();
   });

@@ -175,8 +175,30 @@ const OPEN = Grid.from(`
   ..kkk...............kkk..
 `);
 
+// Everything is won: an arrow going round, to play again.
+const AGAIN = Grid.from(`
+  .......kkkkkk......
+  .....kkkkkkkkkk..k.
+  ....kkkk....kkkkkk.
+  ...kkk........kkkk.
+  ..kkk.......kkkkkk.
+  ..kk...............
+  .kkk...............
+  .kk................
+  .kk................
+  .kk................
+  .kk.............kk.
+  .kkk...........kkk.
+  ..kk...........kk..
+  ..kkk.........kkk..
+  ...kkk.......kkk...
+  ....kkkk...kkkk....
+  .....kkkkkkkkk.....
+  .......kkkkk.......
+`);
+
 /** The keys and the button. Pressed ones sit lower in their holes. */
-function trim(g: Grid, { pressed, closed }: Look) {
+function trim(g: Grid, { pressed, closed, empty }: Look) {
   // Nothing inside the machine shows above the handheld.
   g.px.fill(0, 0, WIDTH * BODY.top);
   pad(g, pressed);
@@ -187,7 +209,7 @@ function trim(g: Grid, { pressed, closed }: Look) {
   if (down) g.disc(cx, cy, w / 2 - 1, 'k');
   const top = cy - 2 + down;
   g.disc(cx, top, w / 2 - 3, 'Y').disc(cx + 1.5, top + 1.5, w / 2 - 4, 'y');
-  const glyph = closed ? OPEN : SHUT;
+  const glyph = empty ? AGAIN : closed ? OPEN : SHUT;
   g.stamp(glyph, Math.round(cx - glyph.w / 2 + 0.5), Math.round(top - glyph.h / 2 + 0.5));
 }
 

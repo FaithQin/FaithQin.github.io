@@ -8,7 +8,7 @@ export const HEIGHT = 305;
 export type Key = 'left' | 'up' | 'down' | 'right' | 'grab';
 export type Box = { x: number; y: number; w: number; h: number };
 /** What the buttons look like this frame. */
-export type Look = { pressed: ReadonlySet<Key>; closed: boolean; party: number };
+export type Look = { pressed: ReadonlySet<Key>; closed: boolean; party: number; empty?: boolean };
 /**
  * What is drawn around the toys and the arm. The glass, the base under it and the prize door stay
  * where they are, so the game plays the same in every one.
