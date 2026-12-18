@@ -1,5 +1,5 @@
 // The claw on the handheld. On a computer you point at a toy and the arm goes and gets it. Here you steer
-// the hand yourself, so it only ever goes where you push it, and it holds only what both fingers press.
+// the hand yourself, so it only ever goes where you push it, and it holds only what is really between the fingers.
 import { MotorJoint, Vec2, type Body } from 'planck';
 import { BIN, CHUTE, clamp, Claw, GRAVITY, jawTip, LIFT, M, NUDGE, OPEN, PATIENCE, PINCH, posture, PUSH, REACH_X, REACH_Z, RIM, START, STEP, TOP, turn, VIEW } from './claw.ts';
 import { GRIP, JAW_SHUT, joints, TIP } from './so101.ts';
@@ -19,10 +19,12 @@ const EASING = 40;
 const LIFTING = PINCH * 0.04;
 const SLIP = 4; // mm a held toy can be pulled out of its place before it slides out
 /** How hard the fingers hold, in toy weights: right at the tips, this much more for every mm deeper, and at most. */
-const HOLD = 2;
+const HOLD = 8;
 const DEEPER = 0.3;
 const TIGHT = 12;
+const CLOSE_UP = 60; // mm a second: how fast a toy with room around it is pressed to the fixed finger
 const TWIST = 0.3; // radians a held toy can be turned in the hand before it slides out
+const INSIDE = 8; // mm above the fingertips a toy's middle has to be to count as inside the hand
 const LOOSE = 0.04; // seconds a toy can go with only one pad pressing on it
 const SMOOTH = 2500; // mm a second, every second: how fast the hand speeds up, slows down or turns while it carries something
 const SPIN = 2; // radians a second: the fastest the hand turns while the fingers are closed
@@ -36,6 +38,8 @@ const FETCH: Point = [5, -10];
 export class PadClaw extends Claw {
   /** Steered with the pad or the keys: the hand goes only where it is pushed, and never over a wall by itself. */
   private led = false;
+  /** For this long yet, it counts as being pushed sideways. */
+  private aside = 0;
   /** The grab was a click, not a drag: if the fingers come up empty, they open again. */
   private tap = false;
   /** A toy just let go of, or that slipped out, until it lands: back in the bin, say so. Down the chute, it is a prize. */
@@ -48,9 +52,9 @@ export class PadClaw extends Claw {
   private wide = OPEN;
   /**
    * The toy the fingers caught: at and turn are where it was in the hand right then, jaw where the jaw
-   * stopped on it, and loose how long only one pad has been pressing on it.
+   * stopped on it, loose how long only one pad has been pressing on it, and snug once both have.
    */
-  private grasp: { toy: Toy; at: Point; turn: number; jaw: number; loose: number } | null = null;
+  private grasp: { toy: Toy; at: Point; turn: number; jaw: number; loose: number; snug: boolean } | null = null;
   /** How fast the hand is going, in mm a second, and which way. */
   private pace = 0;
   private vel = { x: 0, z: 0 };
@@ -79,6 +83,7 @@ export class PadClaw extends Claw {
     if (this.restock > 0) return;
     this.wake();
     this.led = true;
+    if (dx) this.aside = 0.1;
     let { x, z } = this.target;
     if (this.phase === 'live') {
       const [gx, gz] = joints(this.pose).grip;
@@ -165,6 +170,7 @@ export class PadClaw extends Claw {
 
   protected override steer() {
     const { grip } = joints(this.pose);
+    this.aside -= STEP;
     if (this.aim && (this.grasp || this.aim.toy.gone || this.aim.toy.away > 0)) this.aim = null;
     if (!this.want) this.loosen();
     if (this.closing !== null) return this.squeeze();
@@ -274,8 +280,10 @@ export class PadClaw extends Claw {
     } else this.bend = null;
     this.drive.setAngularOffset(hand);
     this.drive.setLinearOffset(new Vec2(wrist[0] * M, wrist[1] * M));
-    // While the fingers close, the arm holds the hand right where it is, however hard the jaw pushes.
-    this.drive.setMaxForce(this.closing !== null ? STILL : this.want ? PUSH : NUDGE);
+    // While the fingers close, the arm holds the hand right where it is, however hard the jaw pushes. Sent
+    // straight down it digs into the pile. Any other way it goes easy, so it does not heave toys over the glass.
+    const dig = this.led && this.aside <= 0 && this.target.z < joints(this.pose).grip[1];
+    this.drive.setMaxForce(this.closing !== null ? STILL : this.want || dig ? PUSH : NUDGE);
   }
 
   /** Close the fingers where the hand is. Whatever ends up pressed between them is caught, and nothing else. */
@@ -328,7 +336,7 @@ export class PadClaw extends Claw {
     return up / STEP;
   }
 
-  /** The jaw has stopped: hold what is pressed between the fingers, if anything is. */
+  /** The jaw has stopped: hold what is between the fingers, if anything is. */
   private caught() {
     this.closing = null;
     // From here the hand does not push on down into the pile.
@@ -341,13 +349,18 @@ export class PadClaw extends Claw {
     if (this.tap) this.set(false);
   }
 
-  /** The toy pressed between the two pads, if any, the deepest in the hand first. u is how deep it is. */
+  /** The toy between the two pads, if any: one that both press, or else the deepest in the hand. u is how deep it is. */
   private between(): { toy: Toy; u: number } | null {
     if (this.pose.jaw <= JAW_SHUT + 0.05) return null;
     let best: { toy: Toy; u: number } | null = null;
+    let snug = false;
     for (const toy of this.toys) {
       const u = this.depth(toy);
-      if (u !== null && (!best || u < best.u) && this.pinched(toy)) best = { toy, u };
+      if (u === null) continue;
+      // Pressed by both, or well inside the hand with only another toy in the way of one finger.
+      const both = this.pinched(toy);
+      if (!both && (u > TIP - INSIDE || !(this.touches(toy, this.palm) || this.touches(toy, this.jaw)))) continue;
+      if (!best || (both && !snug) || (both === snug && u < best.u)) [best, snug] = [{ toy, u }, both];
     }
     return best;
   }
@@ -386,7 +399,7 @@ export class PadClaw extends Claw {
     this.joint!.setLinearOffset(at);
     this.joint!.setAngularOffset(turn);
     // The jaw stays where the toy stopped it, pressing on it without crushing it.
-    this.grasp = { toy, at: [at.x / M, at.y / M], turn, jaw: this.pose.jaw, loose: 0 };
+    this.grasp = { toy, at: [at.x / M, at.y / M], turn, jaw: this.pose.jaw, loose: 0, snug: this.pinched(toy) };
     this.last = toy.kind;
     this.message = 'Got it! Now the chute';
   }
@@ -403,6 +416,17 @@ export class PadClaw extends Claw {
     const twist = Math.abs(body.getAngle() - this.palm.getAngle() - grasp.turn);
     const palm = this.touches(grasp.toy, this.palm);
     const jaw = this.touches(grasp.toy, this.jaw);
+    if (!grasp.snug) {
+      // What was in between falls away on the lift. Until then the fingers close up on the toy.
+      grasp.snug = palm && jaw;
+      if (!jaw) grasp.jaw = Math.max(JAW_SHUT, this.pose.jaw - 0.05);
+      else grasp.jaw = this.pose.jaw;
+      if (!palm) {
+        grasp.at[1] = Math.max(grasp.at[1] - CLOSE_UP * STEP, p.y / M - 3);
+        this.joint!.setLinearOffset(new Vec2(grasp.at[0] * M, grasp.at[1] * M));
+      }
+      if (off < SLIP * 2 && twist < TWIST * 2) return;
+    }
     grasp.loose = palm && jaw ? 0 : grasp.loose + STEP;
     if (off < SLIP && twist < TWIST && (palm || jaw) && grasp.loose < LOOSE) return;
     this.dropped = { toy: grasp.toy, t: 0, say: 'Oops, it slipped!' };

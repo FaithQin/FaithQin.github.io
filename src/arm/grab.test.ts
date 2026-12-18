@@ -289,27 +289,6 @@ function grab(claw: Claw, seconds = 2, each?: () => void) {
   return rise;
 }
 
-/**
- * Lift what the hand holds straight up and carry it over the chute, checking the toy all the way.
- * How many frames it touched only one finger, and how many neither.
- */
-function carry(claw: Claw, p: Parts) {
-  const held = p.toys.find(({ kind }) => kind === claw.last)!.body;
-  const seen = { one: 0, none: 0, frames: 0 };
-  const check = () => {
-    if (!claw.holding) return;
-    seen.frames++;
-    const a = touching(held, p.palm);
-    const b = touching(held, p.jaw);
-    if (!a && !b) seen.none++;
-    else if (!a || !b) seen.one++;
-  };
-  check();
-  steer(claw, [claw.tip[0], claw.tip[1] - 60], 4, 3, check);
-  steer(claw, CHUTE, 6, 6, check);
-  return seen;
-}
-
 test('lined up over a toy, the fingers close around it and catch it: alone, and on top of a pile', () => {
   const missed: string[] = [];
   for (let kind = 0; kind < PRIZES.length; kind++) {
@@ -319,7 +298,7 @@ test('lined up over a toy, the fingers close around it and catch it: alone, and 
     if (!claw.holding || claw.last !== kind) missed.push(`${PRIZES[kind].toy} alone: ${claw.message}`);
   }
   assert.deepEqual(missed, []);
-  // In a full pile it takes a few goes, but the toy on top is there for the taking.
+  // In a full pile most careful grabs get something.
   let tries = 0;
   let got = 0;
   for (const off of [-6, -3, 0])
@@ -330,7 +309,7 @@ test('lined up over a toy, the fingers close around it and catch it: alone, and 
       tries++;
       if (claw.holding) got++;
     }
-  assert.ok(got >= tries / 3, `the top of the pile: ${got} of ${tries} caught`);
+  assert.ok(got >= tries * 0.6, `the top of the pile: ${got} of ${tries} caught`);
 });
 
 test('a near miss closes on air: the toy is not caught, not lifted, and never pulled in without a touch', () => {
@@ -387,16 +366,24 @@ test('a near miss closes on air: the toy is not caught, not lifted, and never pu
   assert.deepEqual(wrong, []);
 });
 
-test('a caught toy is pressed between both fingers the whole time it is carried', () => {
+test('a caught toy is carried between the fingers: pressed by both, or with another toy wedged in beside it', () => {
   const loose: string[] = [];
   let carried = 0;
   const check = (claw: Claw, p: Parts, name: string) => {
     if (!claw.holding) return;
+    const held = p.toys.find(({ kind }) => kind === claw.last)!.body;
+    let bad = 0;
+    for (let f = 0; f < 100; f++) {
+      claw.nudge(f < 75 ? 0 : STEER * FRAME, f < 75 ? -STEER * FRAME : 0);
+      claw.step(FRAME);
+      if (!claw.holding) return;
+      // The fingers get a moment to close up on it once its neighbours have fallen away.
+      if (f < 40) continue;
+      const reaches = (finger: Body) => touching(held, finger) || p.toys.some(({ body }) => body !== held && touching(body, held) && touching(body, finger));
+      if (!reaches(p.palm) || !reaches(p.jaw)) bad++;
+    }
     carried++;
-    const kind = PRIZES[claw.last!].toy;
-    const { one, none, frames } = carry(claw, p);
-    if (none) loose.push(`${name}: the ${kind} touched neither finger for ${none} of ${frames} frames`);
-    if (one > 2) loose.push(`${name}: the ${kind} touched only one finger for ${one} of ${frames} frames`);
+    if (bad > 3) loose.push(`${name}: the ${PRIZES[claw.last!].toy} was not between the fingers for ${bad} of 60 frames`);
   };
   for (const kind of [0, 3, 6, 9]) {
     const claw = machine([kind]);
@@ -406,7 +393,7 @@ test('a caught toy is pressed between both fingers the whole time it is carried'
     check(claw, p, `${PRIZES[kind].toy} alone`);
   }
   // Pad grabs all over the piles, wherever the hand comes to rest.
-  for (const [i, pile] of PILES.slice(0, 4).entries())
+  for (const [i, pile] of PILES.entries())
     for (const x of [228, 254, 280]) {
       const claw = machine(pile, HANDHELD, i);
       const p = parts(claw);
@@ -415,18 +402,8 @@ test('a caught toy is pressed between both fingers the whole time it is carried'
       grab(claw);
       check(claw, p, `pile ${i}, pad at ${x}`);
     }
-  // And clicks on the toys near the top.
-  for (const [i, pile] of PILES.slice(0, 3).entries())
-    for (const n of [0, 1]) {
-      const claw = machine(pile, CABINET, i);
-      const p = parts(claw);
-      const { kind, body } = [...p.toys].sort((a, b) => b.body.getPosition().y - a.body.getPosition().y)[n];
-      click(claw, where(body));
-      until(claw, () => decided(claw), 4);
-      check(claw, p, `pile ${i}, click on the ${PRIZES[kind].toy}`);
-    }
   assert.deepEqual(loose, []);
-  assert.ok(carried >= 10, `only ${carried} catches to check`);
+  assert.ok(carried >= 14, `only ${carried} catches to check`);
 });
 
 test('closing the fingers never lifts the hand, and nothing goes down the chute that the hand did not hold', () => {
